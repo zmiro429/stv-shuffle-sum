@@ -1,0 +1,68 @@
+{
+  "name": "03-surplus-rounding",
+  "description": "Two seats, quota 4. Candidate 1's surplus transfers at a = 333 (exact value 1/3). Rounding down leaves 2 at 1998 against 2000 for 3 and 4, and 3 ends at 3998, just under the scaled quota of 4000, before filling the last seat.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"},
+    {"index": 3, "name": "Cedar"},
+    {"index": 4, "name": "Dogwood"}
+  ],
+  "seats": 2,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 2, 3, 4], "count": 6},
+    {"ranking": [3, 1, 2, 4], "count": 2},
+    {"ranking": [4, 3, 2, 1], "count": 2}
+  ],
+  "expected": {
+    "valid_ballots": 10,
+    "rejected": [],
+    "quota": 4,
+    "rounds": [
+      {
+        "round": 1,
+        "scale": 1,
+        "quota_scaled": 4,
+        "tallies": [
+          {"candidate": 1, "tally": 6},
+          {"candidate": 2, "tally": 0},
+          {"candidate": 3, "tally": 2},
+          {"candidate": 4, "tally": 2}
+        ],
+        "elected": [1],
+        "eliminated": [],
+        "transfers": [
+          {"candidate": 1, "a": 333, "exact": "1/3"}
+        ]
+      },
+      {
+        "round": 2,
+        "scale": 1000,
+        "quota_scaled": 4000,
+        "tallies": [
+          {"candidate": 2, "tally": 1998},
+          {"candidate": 3, "tally": 2000},
+          {"candidate": 4, "tally": 2000}
+        ],
+        "elected": [],
+        "eliminated": [2],
+        "transfers": []
+      },
+      {
+        "round": 3,
+        "scale": 1000,
+        "quota_scaled": 4000,
+        "tallies": [
+          {"candidate": 3, "tally": 3998},
+          {"candidate": 4, "tally": 2000}
+        ],
+        "elected": [],
+        "eliminated": [4],
+        "transfers": []
+      }
+    ],
+    "filled": [3],
+    "elected": [1, 3]
+  }
+}

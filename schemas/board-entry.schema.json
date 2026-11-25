@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bulletin board entry",
+  "description": "Draft. One entry on the append-only bulletin board. See docs/bulletin-board.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "prev_hash", "type", "author", "body", "signature"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 0 },
+    "prev_hash": { "$ref": "#/$defs/hash" },
+    "type": {
+      "enum": [
+        "election_setup",
+        "dkg_commitments",
+        "dkg_shares",
+        "dkg_complaint",
+        "dkg_complaint_answer",
+        "dkg_result",
+        "form_batch",
+        "form_shuffle",
+        "form_audit",
+        "ballot_batch",
+        "station_totals",
+        "tally_shuffle",
+        "tally_decryption",
+        "round_result",
+        "final_result"
+      ]
+    },
+    "author": { "type": "string", "pattern": "^(authority|booth|trustee-[1-9][0-9]*)$" },
+    "body": { "type": "object" },
+    "signature": { "$ref": "#/$defs/hex" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "election_setup" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/election_setup" } } } },
+    { "if": { "properties": { "type": { "const": "dkg_commitments" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_commitments" } } } },
+    { "if": { "properties": { "type": { "const": "dkg_shares" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_shares" } } } },
+    { "if": { "properties": { "type": { "const": "dkg_complaint" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_complaint" } } } },
+    { "if": { "properties": { "type": { "const": "dkg_complaint_answer" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_complaint_answer" } } } },
+    { "if": { "properties": { "type": { "const": "dkg_result" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/dkg_result" } } } },
+    { "if": { "properties": { "type": { "const": "form_batch" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/form_batch" } } } },
+    { "if": { "properties": { "type": { "const": "form_shuffle" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/form_shuffle" } } } },
+    { "if": { "properties": { "type": { "const": "form_audit" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/form_audit" } } } },
+    { "if": { "properties": { "type": { "const": "ballot_batch" } } },
+      "then": { "properties": { "author": { "const": "booth" }, "body": { "$ref": "#/$defs/ballot_batch" } } } },
+    { "if": { "properties": { "type": { "const": "station_totals" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/station_totals" } } } },
+    { "if": { "properties": { "type": { "const": "tally_shuffle" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/tally_shuffle" } } } },
+    { "if": { "properties": { "type": { "const": "tally_decryption" } } },
+      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/tally_decryption" } } } },
+    { "if": { "properties": { "type": { "const": "round_result" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/round_result" } } } },
+    { "if": { "properties": { "type": { "const": "final_result" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/final_result" } } } }
+  ],
+  "$defs": {
+    "hex": { "type": "string", "pattern": "^([0-9a-f]{2})+$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "scalar": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "point": { "type": "string", "pattern": "^(00|0[23][0-9a-f]{64})$" },
+    "trustee_author": { "type": "string", "pattern": "^trustee-[1-9][0-9]*$" },
+    "trustee_index": { "type": "integer", "minimum": 1 },
+    "candidate_index": { "type": "integer", "minimum": 1 },
+    "candidate_list": { "type": "array", "items": { "$ref": "#/$defs/candidate_index" } },
+    "seq_ref": { "type": "integer", "minimum": 0, "description": "seq of an earlier entry" },
+
+    "ciphertext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["c1", "c2"],
+      "properties": { "c1": { "$ref": "#/$defs/point" }, "c2": { "$ref": "#/$defs/point" } }
+    },
+    "cell": {
+      "description": "A public integer or a ciphertext.",
+      "oneOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/ciphertext" }]
+    },
+    "row": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cell" } },
+    "ballot_table": {
+      "description": "A ballot in one of the paper's representations (Tables I-IV).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate", "preference"],
+      "properties": {
+        "candidate": { "$ref": "#/$defs/row" },
+        "preference": { "$ref": "#/$defs/row" },
+        "weight": { "$ref": "#/$defs/ciphertext" },
+        "weights": { "type": "array", "items": { "$ref": "#/$defs/ciphertext" } },
+        "eliminated": { "type": "array", "items": { "$ref": "#/$defs/ciphertext" } }
+      }
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["serial", "positions"],
+      "properties": {
+        "serial": { "type": "string", "minLength": 1 },
+        "positions": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/ciphertext" } }
+      }
+    },
+    "cp_proof": {
+      "description": "Chaum-Pedersen proof: g^z = a * h_j^e and c1^z = b * d_j^e.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["a", "b", "z"],
+      "properties": {
+        "a": { "$ref": "#/$defs/point" },
+        "b": { "$ref": "#/$defs/point" },
+        "z": { "$ref": "#/$defs/scalar" }
+      }
+    },
+    "shuffle_proof": {
+      "description": "Placeholder until the proof of shuffle is chosen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "data"],
+      "properties": { "scheme": { "type": "string", "minLength": 1 }, "data": { "type": "object" } }
+    },
+    "decryption_share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "share", "proof"],
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is decrypted, for example tally/3 or ballot/17/candidate/2."
+        },
+        "share": { "$ref": "#/$defs/point" },
+        "proof": { "$ref": "#/$defs/cp_proof" }
+      }
+    },
+
+    "election_setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "election_id", "candidates", "seats", "transfer_denominator", "threshold", "trustees",
+        "booth_sign_pk", "board_sign_pk", "printer_enc_pk", "curve", "hash", "signature_scheme"
+      ],
+      "properties": {
+        "election_id": { "type": "string", "minLength": 1 },
+        "candidates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["index", "name"],
+            "properties": {
+              "index": { "$ref": "#/$defs/candidate_index" },
+              "name": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "seats": { "type": "integer", "minimum": 1 },
+        "transfer_denominator": { "type": "integer", "minimum": 2 },
+        "threshold": { "type": "integer", "minimum": 1 },
+        "trustees": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["index", "sign_pk", "enc_pk"],
+            "properties": {
+              "index": { "$ref": "#/$defs/trustee_index" },
+              "sign_pk": { "$ref": "#/$defs/hex" },
+              "enc_pk": { "$ref": "#/$defs/hex" }
+            }
+          }
+        },
+        "booth_sign_pk": { "$ref": "#/$defs/hex" },
+        "board_sign_pk": { "$ref": "#/$defs/hex" },
+        "printer_enc_pk": { "$ref": "#/$defs/hex" },
+        "curve": { "const": "P-256" },
+        "hash": { "const": "SHA-256" },
+        "signature_scheme": { "const": "Ed25519" }
+      }
+    },
+    "dkg_commitments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "commitments"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "commitments": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } }
+      }
+    },
+    "dkg_shares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "encrypted_shares"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "encrypted_shares": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["to", "ciphertext"],
+            "properties": { "to": { "$ref": "#/$defs/trustee_index" }, "ciphertext": { "$ref": "#/$defs/hex" } }
+          }
+        }
+      }
+    },
+    "dkg_complaint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "against"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "against": { "$ref": "#/$defs/trustee_index" }
+      }
+    },
+    "dkg_complaint_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "to", "share"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "to": { "$ref": "#/$defs/trustee_index" },
+        "share": { "$ref": "#/$defs/scalar" }
+      }
+    },
+    "dkg_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qualified", "public_key", "verification_keys"],
+      "properties": {
+        "qualified": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/trustee_index" } },
+        "public_key": { "$ref": "#/$defs/point" },
+        "verification_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["trustee", "key"],
+            "properties": { "trustee": { "$ref": "#/$defs/trustee_index" }, "key": { "$ref": "#/$defs/point" } }
+          }
+        }
+      }
+    },
+    "form_batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forms"],
+      "properties": { "forms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/form" } } }
+    },
+    "form_shuffle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "input", "forms", "proof"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "input": { "$ref": "#/$defs/seq_ref" },
+        "forms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/form" } },
+        "proof": { "$ref": "#/$defs/shuffle_proof" }
+      }
+    },
+    "form_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "serial", "shares"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "serial": { "type": "string", "minLength": 1 },
+        "shares": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decryption_share" } }
+      }
+    },
+    "ballot_batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["station", "batch", "ballots"],
+      "properties": {
+        "station": { "type": "string", "minLength": 1 },
+        "batch": { "type": "integer", "minimum": 0 },
+        "ballots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["serial", "ranks"],
+            "properties": {
+              "serial": { "type": "string", "minLength": 1 },
+              "ranks": {
+                "description": "The rank number printed next to each form position, in position order.",
+                "type": "array",
+                "minItems": 2,
+                "items": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "station_totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["totals"],
+      "properties": {
+        "totals": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["station", "check_ins", "tokens_used"],
+            "properties": {
+              "station": { "type": "string", "minLength": 1 },
+              "check_ins": { "type": "integer", "minimum": 0 },
+              "tokens_used": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "tally_shuffle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "step", "round", "input", "ballots", "proof"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "step": { "type": "string", "minLength": 1, "description": "Paper protocol step, for example P4.1." },
+        "round": { "type": "integer", "minimum": 0 },
+        "input": { "$ref": "#/$defs/seq_ref" },
+        "ballots": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ballot_table" } },
+        "proof": { "$ref": "#/$defs/shuffle_proof" }
+      }
+    },
+    "tally_decryption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trustee", "step", "round", "input", "shares"],
+      "properties": {
+        "trustee": { "$ref": "#/$defs/trustee_index" },
+        "step": { "type": "string", "minLength": 1 },
+        "round": { "type": "integer", "minimum": 0 },
+        "input": { "$ref": "#/$defs/seq_ref" },
+        "shares": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decryption_share" } }
+      }
+    },
+    "round_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "scale", "quota_scaled", "tallies", "elected", "eliminated", "transfers"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 1 },
+        "scale": { "type": "integer", "minimum": 1 },
+        "quota_scaled": { "type": "integer", "minimum": 1 },
+        "tallies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "tally"],
+            "properties": {
+              "candidate": { "$ref": "#/$defs/candidate_index" },
+              "tally": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "elected": { "$ref": "#/$defs/candidate_list" },
+        "eliminated": { "$ref": "#/$defs/candidate_list" },
+        "transfers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate", "a"],
+            "properties": {
+              "candidate": { "$ref": "#/$defs/candidate_index" },
+              "a": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "final_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elected", "filled"],
+      "properties": {
+        "elected": { "$ref": "#/$defs/candidate_list" },
+        "filled": { "$ref": "#/$defs/candidate_list" }
+      }
+    }
+  }
+}

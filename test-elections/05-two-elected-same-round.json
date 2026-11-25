@@ -1,0 +1,72 @@
+{
+  "name": "05-two-elected-same-round",
+  "description": "Three seats, quota 4. Candidates 1 and 2 both reach it in round 1 and transfer at a = 200 each; 4 and then 5 are eliminated, and 3 fills the last seat.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"},
+    {"index": 3, "name": "Cedar"},
+    {"index": 4, "name": "Dogwood"},
+    {"index": 5, "name": "Elm"}
+  ],
+  "seats": 3,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 3, 2, 4, 5], "count": 5},
+    {"ranking": [2, 4, 3, 1, 5], "count": 5},
+    {"ranking": [3, 4, 5, 1, 2], "count": 1},
+    {"ranking": [5, 4, 3, 2, 1], "count": 2}
+  ],
+  "expected": {
+    "valid_ballots": 13,
+    "rejected": [],
+    "quota": 4,
+    "rounds": [
+      {
+        "round": 1,
+        "scale": 1,
+        "quota_scaled": 4,
+        "tallies": [
+          {"candidate": 1, "tally": 5},
+          {"candidate": 2, "tally": 5},
+          {"candidate": 3, "tally": 1},
+          {"candidate": 4, "tally": 0},
+          {"candidate": 5, "tally": 2}
+        ],
+        "elected": [1, 2],
+        "eliminated": [],
+        "transfers": [
+          {"candidate": 1, "a": 200, "exact": "1/5"},
+          {"candidate": 2, "a": 200, "exact": "1/5"}
+        ]
+      },
+      {
+        "round": 2,
+        "scale": 1000,
+        "quota_scaled": 4000,
+        "tallies": [
+          {"candidate": 3, "tally": 2000},
+          {"candidate": 4, "tally": 1000},
+          {"candidate": 5, "tally": 2000}
+        ],
+        "elected": [],
+        "eliminated": [4],
+        "transfers": []
+      },
+      {
+        "round": 3,
+        "scale": 1000,
+        "quota_scaled": 4000,
+        "tallies": [
+          {"candidate": 3, "tally": 3000},
+          {"candidate": 5, "tally": 2000}
+        ],
+        "elected": [],
+        "eliminated": [5],
+        "transfers": []
+      }
+    ],
+    "filled": [3],
+    "elected": [1, 2, 3]
+  }
+}

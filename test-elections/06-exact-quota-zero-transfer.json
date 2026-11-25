@@ -1,0 +1,53 @@
+{
+  "name": "06-exact-quota-zero-transfer",
+  "description": "Two seats, quota 4. Candidate 1 gets exactly the quota, so a = 0 and its ballots carry no weight to 2.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"},
+    {"index": 3, "name": "Cedar"}
+  ],
+  "seats": 2,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 2, 3], "count": 4},
+    {"ranking": [2, 3, 1], "count": 2},
+    {"ranking": [3, 2, 1], "count": 3}
+  ],
+  "expected": {
+    "valid_ballots": 9,
+    "rejected": [],
+    "quota": 4,
+    "rounds": [
+      {
+        "round": 1,
+        "scale": 1,
+        "quota_scaled": 4,
+        "tallies": [
+          {"candidate": 1, "tally": 4},
+          {"candidate": 2, "tally": 2},
+          {"candidate": 3, "tally": 3}
+        ],
+        "elected": [1],
+        "eliminated": [],
+        "transfers": [
+          {"candidate": 1, "a": 0, "exact": "0/1"}
+        ]
+      },
+      {
+        "round": 2,
+        "scale": 1000,
+        "quota_scaled": 4000,
+        "tallies": [
+          {"candidate": 2, "tally": 2000},
+          {"candidate": 3, "tally": 3000}
+        ],
+        "elected": [],
+        "eliminated": [2],
+        "transfers": []
+      }
+    ],
+    "filled": [3],
+    "elected": [1, 3]
+  }
+}

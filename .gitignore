@@ -1,0 +1,30 @@
+# Build output
+build/
+out/
+target/
+.gradle/
+*.class
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets and election runs: never commit keys, key shares or ballots
+secrets/
+runs/
+*.key
+*.pem
+.env

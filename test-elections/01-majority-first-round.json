@@ -1,0 +1,39 @@
+{
+  "name": "01-majority-first-round",
+  "description": "One seat. Candidate 1 reaches the quota of 3 in round 1, and counting stops.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"},
+    {"index": 3, "name": "Cedar"}
+  ],
+  "seats": 1,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 2, 3], "count": 3},
+    {"ranking": [2, 1, 3], "count": 1},
+    {"ranking": [3, 2, 1], "count": 1}
+  ],
+  "expected": {
+    "valid_ballots": 5,
+    "rejected": [],
+    "quota": 3,
+    "rounds": [
+      {
+        "round": 1,
+        "scale": 1,
+        "quota_scaled": 3,
+        "tallies": [
+          {"candidate": 1, "tally": 3},
+          {"candidate": 2, "tally": 1},
+          {"candidate": 3, "tally": 1}
+        ],
+        "elected": [1],
+        "eliminated": [],
+        "transfers": []
+      }
+    ],
+    "filled": [],
+    "elected": [1]
+  }
+}

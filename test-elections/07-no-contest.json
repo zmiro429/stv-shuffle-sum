@@ -1,0 +1,16 @@
+{
+  "name": "07-no-contest",
+  "description": "Two seats and two candidates. No rounds are counted; both fill the seats.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"}
+  ],
+  "seats": 2,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 2], "count": 2},
+    {"ranking": [2, 1], "count": 1}
+  ],
+  "expected": {"valid_ballots": 3, "rejected": [], "quota": 2, "rounds": [], "filled": [1, 2], "elected": [1, 2]}
+}

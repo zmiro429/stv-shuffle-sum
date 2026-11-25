@@ -1,0 +1,51 @@
+{
+  "name": "04-tie-breaks",
+  "description": "One seat, quota 3. Two ties for the lowest tally, each broken against the smallest index: 2 is eliminated in round 1, then 1 in round 2.",
+  "source": "hand-checked",
+  "candidates": [
+    {"index": 1, "name": "Alder"},
+    {"index": 2, "name": "Birch"},
+    {"index": 3, "name": "Cedar"}
+  ],
+  "seats": 1,
+  "transfer_denominator": 1000,
+  "ballots": [
+    {"ranking": [1, 2, 3], "count": 2},
+    {"ranking": [2, 3, 1], "count": 1},
+    {"ranking": [3, 2, 1], "count": 1}
+  ],
+  "expected": {
+    "valid_ballots": 4,
+    "rejected": [],
+    "quota": 3,
+    "rounds": [
+      {
+        "round": 1,
+        "scale": 1,
+        "quota_scaled": 3,
+        "tallies": [
+          {"candidate": 1, "tally": 2},
+          {"candidate": 2, "tally": 1},
+          {"candidate": 3, "tally": 1}
+        ],
+        "elected": [],
+        "eliminated": [2],
+        "transfers": []
+      },
+      {
+        "round": 2,
+        "scale": 1,
+        "quota_scaled": 3,
+        "tallies": [
+          {"candidate": 1, "tally": 2},
+          {"candidate": 3, "tally": 2}
+        ],
+        "elected": [],
+        "eliminated": [1],
+        "transfers": []
+      }
+    ],
+    "filled": [3],
+    "elected": [3]
+  }
+}
