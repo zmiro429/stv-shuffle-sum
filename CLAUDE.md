@@ -5,15 +5,21 @@ STV (single transferable vote) election built on the **Shuffle-Sum** protocol
 (https://talmoran.net/papers/BMNRT09-shuffle-sum.pdf). Moran co-wrote Shuffle-Sum, so expect
 the design to be judged against the paper's threat model, mainly coercion resistance.
 
-Status as of 2026-11-25: design phase. The counting rules, bulletin board formats and test
-elections are drafted. There is no implementation yet.
+Status as of 2026-11-30: design phase. The counting rules, bulletin board formats and test
+elections are drafted. There is no implementation yet. A review paper with our open questions
+went to the professor (see below).
 
 ## Source of truth
 
 - **Design doc (shared with the teammate):** "STV Voting System Architecture",
   https://claude.ai/artifact/5oorUCjoxNLjzsZ36HnZwY (Claude Docs project id
-  `26eda466-d476-4464-baf1-5a60e55ecf83`). Read and edit it only through the Claude Docs
-  connector, never by web fetch. People edit it too, so read it before relying on this file.
+  `26eda466-d476-4464-baf1-5a60e55ecf83`).
+- **Review paper for the professor:** "STV with Shuffle-Sum: Architecture for Review",
+  https://claude.ai/artifact/CSnB8DQUkxxCYVwmKRH9z6 (Claude Docs project id
+  `5cadf596-0819-4799-b2f7-d2686979374f`). It lists 7 questions; update the design when he
+  answers.
+- Read and edit both docs only through the Claude Docs connector, never by web fetch. People
+  edit them too, so read them before relying on this file.
 - [`docs/stv-rules.md`](docs/stv-rules.md) is the authoritative counting spec. The tally
   engine, the reference counter and the verifier must follow it step for step.
 - [`docs/bulletin-board.md`](docs/bulletin-board.md) and [`schemas/`](schemas/) define the
@@ -25,43 +31,52 @@ elections are drafted. There is no implementation yet.
 ## Team and decisions
 
 - **Team:** 2 people. Owners per workstream are still open.
-- **Programming language:** waiting to hear from the professor (expected 2026-11-26). The
-  options were Java 21 + Gradle + BouncyCastle + JUnit, or Python 3 + pytest.
-- **Everything is simulated:** booth, printer, scanner and receipts (PDF).
-- **Encryption:** exponential ElGamal on an elliptic curve (P-256 proposed). Decryption needs
-  a small discrete log, so the largest tally, `V · D^(s − 1)`, must stay under about 2^40.
+- **Programming language:** Python 3 with pytest. The professor has no preference; we chose
+  Python because it is easier to read, and speed doesn't matter at this size.
+- **Demo election:** about 200 voters, 5 candidates and 2 seats. Test election
+  `09-demo-200-voters` has exactly this size.
+- **Deadline:** finish by 2026-12-31. The official deadline is about 2027-01-18 (to confirm),
+  which leaves a buffer.
+- **Everything is simulated:** desk, booth, printer, scanner and receipts (PDF).
+- **Casting (professor, 2026-11-30):** no booth token. The voter casts in front of the check-in
+  desk, as in Israeli elections.
+- **Encryption (professor, 2026-11-30):** threshold Damgård–Jurik (2048-bit N, s = 1, which is
+  Paillier), not exponential ElGamal. It is the paper's own example scheme. Tallies are
+  decrypted directly; they only need to stay below N^s / 2.
+- **Shuffles (professor, 2026-11-30, to confirm):** Abe's permutation-network mixnet, in the
+  version corrected by Abe and Hoshino (2001). The paper's own example is Groth's shuffle.
+- **Key setup:** a trusted dealer, unless the professor asks for distributed RSA key
+  generation (question 3 of the review paper).
 - **STV rules:** the paper's (Sections I and II-A–B), written out exactly in
   `docs/stv-rules.md`. Four details are our choices and still need the professor's OK: stop
   once the seats are filled, elect at `t ≥ q·S`, one fixed denominator `D` rounded down, and
   ties broken against the smallest index.
-- **Ballot style:** Prêt à Voter forms (Heather's variant), as in vVote. Still listed as open
-  in the design doc, together with on-screen versus hand marking, demo election size and
-  deadlines.
+- **Ballot style:** Prêt à Voter forms (Heather's variant), as in vVote, ranked on a screen.
 - **Tally:** implement the main Shuffle-Sum protocol first (Protocols 1a–1d and 2–4).
   Table-Sum (Section III-A, input via Protocol 12) is an optional speed-up.
 - **Trustees:** 5 simulated trustee processes with a 3-of-5 threshold (see below).
 
 ## Architecture
 
-- **Check-in desk and poll book:** checks ID, marks the voter as voted, issues a one-time token.
-  Never sends identity or exact times onward.
-- **Booth:** takes the ranking and keeps nothing afterwards.
-- **Printer and scanner:** prints trustee-made forms and the rank numbers. The left half
-  (candidate order) is shredded.
+- **Check-in and casting desk:** checks ID, marks the poll book, then watches the voter shred
+  the left half of the form and scan the right half. It never records serials or sends
+  identity onward.
+- **Booth and printer:** prints a trustee-made form, takes the ranking on a screen, prints the
+  ranks on the right half, and keeps nothing between voters.
 - **Bulletin board:** public, append-only, signed and hash-chained. Holds the public key,
   forms, ballots, proofs and round results. Voters look up their receipts here.
-- **Trustees:** generate keys, make and shuffle ballot forms, and run the Shuffle-Sum shuffles
-  and decryptions, publishing proofs.
+- **Trustees:** hold key shares, make and mix ballot forms, and run the mixes and decryptions,
+  publishing proofs.
 - **Tally engine:** Shuffle-Sum. Decrypts only information-free values and the round results.
 - **Verifier:** re-checks every proof, signature and STV step from the board alone. It must be
   written by the other team member, not the tally author.
 - **Reference STV counter:** a plaintext counter used only on test elections, to check the
   encrypted tally.
 
-Voter journey: check in, get a token, the printer prints a form (an extra form can be audited),
-rank every candidate on screen, the printer prints the ranks on the right half, the voter
-checks it and shreds the left half, the right half is scanned (serial + ranks go to the
-board), and the voter checks the receipt online later.
+Voter journey: check in at the desk, go behind the screen, the printer prints a form (an extra
+form can be audited), rank every candidate, the printer prints the ranks on the right half,
+the voter checks it and returns to the desk, shreds the left half and scans the right half in
+front of the committee (serial + ranks go to the board), and checks the receipt online later.
 
 ## Rules every component follows (treat a violation as a bug)
 
@@ -71,50 +86,54 @@ board), and the voter checks the receipt online later.
    right after a shuffle and reveal nothing. The reason is the "Italian attack": 10
    candidates allow 3,628,800 rankings, so a coercer can assign a unique one and look for it.
 2. Voters rank every candidate, so ballot length is never a signature.
-3. Identity and ballot are never linked: no shared IDs, no timestamps, ballots posted in
-   numbered batches.
+3. Identity and ballot are never linked: no shared IDs, no timestamps, no serials recorded at
+   the desk, and ballots posted in numbered batches.
 4. The voter leaves with nothing that shows their ranking.
 5. Every step that uses a secret publishes a proof that can be checked from the board alone.
 6. Every ciphertext entering the count is proven well-formed.
 7. Secret randomness is wiped after use.
-8. Counts reconcile at every station: ballots on the board = tokens used = check-ins.
+8. Counts reconcile at every station: ballots on the board = check-ins.
 
-## Ballot pipeline (paper, Appendix A)
+## Ballot pipeline (paper, Appendix A, plus a mix across voters)
 
-1. The trustees encrypt each candidate position of a form separately and shuffle the forms.
+1. The trustees encrypt each candidate position of a form separately and mix the forms'
+   positions in turn.
 2. The board receives the form serial and the public rank numbers.
 3. The board publicly reorders the form's ciphertexts by rank, giving a **preference-order
    ballot** (Table II): encrypted candidate names in rank order, weight E(1).
-4. A slight variant of Protocol 4 gives a **candidate-order ballot** (Table I): encrypt the
-   preference row with randomness 0, shuffle the ballot's columns with a proof,
-   threshold-decrypt the candidate row, and sort by candidate.
-5. Feed the result to Protocol 1a.
+4. **Mix across voters (our addition):** each trustee runs one Abe network over all
+   preference-order ballots, so ballots can't be linked to the serials the desk saw.
+5. A slight variant of Protocol 4 gives a **candidate-order ballot** (Table I): encrypt the
+   preference row with r = 1, mix the ballot's columns, threshold-decrypt the candidate row,
+   and sort by candidate.
+6. Feed the result to Protocol 1a.
 
-The decryption in step 4 shows every candidate exactly once per ballot. That is the
-ballot-validity proof, at no extra cost. Encrypting with randomness 0 in exponential ElGamal
-gives E(m) = (1, g^m), which anyone can check and the next shuffle re-randomizes.
+The decryption in step 5 shows every candidate exactly once per ballot. That is the
+ballot-validity proof, at no extra cost. Encrypting with r = 1 in Damgård–Jurik gives
+E(m) = (1 + N)^m, which anyone can check and the next mix re-randomizes.
 
 Appendix A's guarantee: k or more colluding trustees could decrypt votes, but can't link them
-to voters unless every mix server colludes too. Here the trustees are the mix servers.
+to voters unless every trustee who mixed in step 4 colludes too.
 
 ## Trustees and keys
 
 - **Threshold:** 3-of-5. Any 2 colluding trustees learn nothing, and any 2 can drop out without
   stopping the count.
-- **Key generation:** distributed key generation, Gennaro–Jarecki–Krawczyk–Rabin version
-  (plain Pedersen lets a cheater bias the key).
-  1. Each trustee i picks a random polynomial f_i of degree k − 1.
-  2. It posts Feldman commitments A_ij = g^(a_ij) and sends f_i(j), encrypted to trustee j,
-     via the board.
-  3. Trustee j checks g^(f_i(j)) = ∏_l A_il^(j^l). A failed check becomes a complaint on the
-     board.
-  4. Key share s_j = Σ_i f_i(j). Public key h = ∏_i A_i0. The secret key is never assembled.
-- **Decryption:** each trustee in a set S of k trustees posts d_j = c1^(s_j) with a
-  Chaum–Pedersen proof. Then c1^x = ∏ d_j^(λ_j), with λ_j = ∏_{l∈S, l≠j} l/(l − j) mod q.
+- **Key setup (dealer):**
+  1. Pick safe primes p = 2p′ + 1 and q = 2q′ + 1, set N = pq, and pick the secret key d with
+     d ≡ 0 mod p′q′ and d ≡ 1 mod N^s.
+  2. Share d with a random polynomial f of degree k − 1 over Z modulo N^s · p′q′; trustee i
+     gets s_i = f(i).
+  3. Publish N, a verification base v and verification keys v_i = v^(Δ s_i), with Δ = n!.
+  4. Delete p, q and d.
+- **Decryption:** trustee i posts c_i = c^(2Δ s_i) with a proof that
+  log_(c^4)(c_i^2) = log_v(v_i). Any k shares combine to c′ = ∏ c_i^(2λ_i), with
+  λ_i = Δ ∏_{j∈S, j≠i} j/(j − i), so c′ = (1 + N)^(4Δ²m). The Damgård–Jurik algorithm recovers
+  4Δ²m mod N^s, and multiplying by the inverse of 4Δ² mod N^s gives m.
 - **Simulation:** one folder per trustee. Key files are encrypted with a passphrase (Argon2 or
   scrypt, then AES-GCM). Trustees talk only through the bulletin board.
 - **Demo checks:** 3 trustees decrypt and 2 cannot; stop 2 trustees and the count still
-  finishes; a bad share or decryption share gets caught.
+  finishes; a bad mix or decryption share gets caught.
 - **Presentation idea:** run trustees on separate laptops (both team members, the lecturer and
   two classmates).
 - **Real-world trustees:** chosen so no k would collude. That means opposing interests (rival
@@ -123,27 +142,37 @@ to voters unless every mix server colludes too. Here the trustees are the mix se
 
 ## Other crypto building blocks
 
-- **Shuffle proofs:** start with a simple, slower proof. Switch to Terelius–Wikström or
-  Bayer–Groth if time allows.
+- **Abe's mixnet:** a permutation network of 2 × 2 switches, about n log₂ n of them. Each
+  switch re-encrypts its inputs and passes or swaps them, with an OR of two pairs of
+  Damgård–Jurik re-encryption proofs (each ratio of ciphertexts is an N^s-th power). Each
+  trustee runs a full network in turn.
 - **Fiat–Shamir with SHA-256:** hash the full context (election ID, step, every public input).
-  Weak Fiat–Shamir lets proofs be forged (Bernhard–Pereira–Warinschi 2012).
+  Weak Fiat–Shamir lets proofs be forged (Bernhard–Pereira–Warinschi 2012). Responses are
+  unreduced integers, because the group order is unknown.
 - **Randomness:** the OS's cryptographic RNG only. `random.Random` in
   `tools/test_elections.py` is acceptable only because it makes test data.
 
 ## Build order
 
-1. Spec, data formats, plaintext reference STV counter, crypto library (group operations,
-   ElGamal, key generation, threshold decryption, Chaum–Pedersen, Fiat–Shamir). Spec, formats
-   and test elections are drafted.
-2. Bulletin board, shuffle with proof, ballot forms.
-3. Shuffle-Sum tally and verifier, written by different people.
-4. Polling-station simulator, end-to-end demo, final report.
+Proposed dates, to finish by 31 December 2026:
+
+1. **1–7 Dec:** Python project setup, plaintext reference STV counter, crypto library
+   (Damgård–Jurik, dealer key setup, threshold decryption and its proofs, Fiat–Shamir). Spec,
+   formats and test elections are already drafted. This phase doesn't depend on the
+   professor's answers.
+2. **8–16 Dec:** bulletin board, Abe mixnet with switch proofs, ballot forms.
+3. **17–24 Dec:** Shuffle-Sum tally and verifier, written by different people.
+4. **25–31 Dec:** polling-station simulator, end-to-end demo, final report and presentation.
 
 Physical procedures (key ceremony, chain of custody, disputes, failures) are documented in
 the design doc only, not built.
 
 ## Working agreements
 
+- **AI help is fine, but both of us must understand the code perfectly.** Keep code simple and
+  readable over clever. Comment each cryptographic step with the paper's protocol and step
+  number (for example "Protocol 4, step 2"). Explain every change in plain words before it is
+  merged, and walk through the math where it isn't obvious.
 - Every change goes through a pull request reviewed by the other team member; code review is
   graded, and each person's contribution must be visible in commits.
 - Never commit key files, key shares or election runs (`.gitignore` covers `secrets/`,

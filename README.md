@@ -5,7 +5,7 @@ Shuffle-Sum protocol (Benaloh, Moran, Naish, Ramchen, Teague, 2009). Final proje
 Applied Cryptography Workshop.
 
 **Status:** design phase. The counting rules, bulletin board formats and test elections are
-drafted. The implementation language isn't chosen yet.
+drafted. The implementation will be in Python, with a target of 31 December 2026.
 
 ## Layout
 

@@ -64,12 +64,13 @@ For every round:
 
 The final result is the `elected` list.
 
-## Size limit for exponential ElGamal
+## Size limit
 
-Tallies are decrypted by solving a discrete log, so they must stay small. `S` is multiplied by
-`D` once per round with a transfer, and there are at most `s − 1` such rounds, so the largest
-tally is at most `V · D^(s − 1)`. Keep it under about 2^40. For example, 1,000 voters, 3 seats
-and `D` = 1,000 give 10^9.
+`S` is multiplied by `D` once per round with a transfer, and there are at most `s − 1` such
+rounds, so the largest tally is at most `V · D^(s − 1)`. Ballots are encrypted with threshold
+Damgård–Jurik (2048-bit `N`), whose plaintexts go up to `N^s`, so decryption is direct and any
+realistic election fits. Tallies must stay below `N^s / 2`, the margin the paper's range proofs
+need. For example, 1,000 voters, 5 seats and `D` = 1,000 give 10^15.
 
 ## Choices to confirm with the professor
 
