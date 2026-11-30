@@ -6,7 +6,8 @@ the plaintext reference counter and the verifier must all follow this text, step
 They follow the Shuffle-Sum paper (Benaloh, Moran, Naish, Ramchen, Teague, 2009,
 https://talmoran.net/papers/BMNRT09-shuffle-sum.pdf), Sections I and II-A–B and Protocol 1a.
 Where the paper leaves a choice open, or where we differ from it, the rule is marked
-**[choice]**. Those are listed together at the end so we can confirm them with the professor.
+**[choice]**. Those are listed together at the end; the professor accepted all four on
+2026-11-30.
 
 ## Inputs
 
@@ -68,11 +69,11 @@ The final result is the `elected` list.
 
 `S` is multiplied by `D` once per round with a transfer, and there are at most `s − 1` such
 rounds, so the largest tally is at most `V · D^(s − 1)`. Ballots are encrypted with threshold
-Damgård–Jurik (2048-bit `N`), whose plaintexts go up to `N^s`, so decryption is direct and any
-realistic election fits. Tallies must stay below `N^s / 2`, the margin the paper's range proofs
+Paillier (2048-bit `N`), whose plaintexts go up to `N`, so decryption is direct and any
+realistic election fits. Tallies must stay below `N / 2`, the margin the paper's range proofs
 need. For example, 1,000 voters, 5 seats and `D` = 1,000 give 10^15.
 
-## Choices to confirm with the professor
+## Our choices (accepted by the professor, 2026-11-30)
 
 1. **Stop when the seats are filled.** Protocol 1a loops while the number of remaining
    candidates is greater than the number of open seats. Taken literally, that keeps
@@ -85,4 +86,6 @@ need. For example, 1,000 voters, 5 seats and `D` = 1,000 give 10^15.
    parameter and recommends rounding down. A fixed `D` makes the common denominator `d′`
    always `D`.
 4. **Ties go against the smallest index.** The paper breaks ties "deterministically, based on
-   candidates' index number" without saying which way.
+   candidates' index number" without saying which way. The professor noted that this would be
+   a problem in a real election (an index rule always favors the same candidates), so the
+   report lists it as a limitation.
