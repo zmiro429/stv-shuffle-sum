@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "test-elections"
 SCHEMA_PATH = ROOT / "schemas" / "test-election.schema.json"
 D = 1000  # transfer-value denominator
-PLAINTEXT_LIMIT = 2**1023  # tallies must stay below N^s / 2 for a 2048-bit Damgård–Jurik N
+PLAINTEXT_LIMIT = 2**1023  # tallies must stay below N / 2 for a 2048-bit Paillier N (wide margin)
 NAMES = ["Alder", "Birch", "Cedar", "Dogwood", "Elm", "Fir"]  # made-up candidates
 
 

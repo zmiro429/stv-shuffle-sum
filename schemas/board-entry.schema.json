@@ -12,11 +12,10 @@
       "enum": [
         "election_setup",
         "key_setup",
-        "form_batch",
-        "form_shuffle",
-        "form_audit",
         "ballot_batch",
+        "spoiled_batch",
         "station_totals",
+        "eligibility_ruling",
         "tally_shuffle",
         "tally_decryption",
         "round_result",
@@ -32,16 +31,14 @@
       "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/election_setup" } } } },
     { "if": { "properties": { "type": { "const": "key_setup" } } },
       "then": { "properties": { "author": { "const": "dealer" }, "body": { "$ref": "#/$defs/key_setup" } } } },
-    { "if": { "properties": { "type": { "const": "form_batch" } } },
-      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/form_batch" } } } },
-    { "if": { "properties": { "type": { "const": "form_shuffle" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/form_shuffle" } } } },
-    { "if": { "properties": { "type": { "const": "form_audit" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/form_audit" } } } },
     { "if": { "properties": { "type": { "const": "ballot_batch" } } },
       "then": { "properties": { "author": { "const": "station" }, "body": { "$ref": "#/$defs/ballot_batch" } } } },
+    { "if": { "properties": { "type": { "const": "spoiled_batch" } } },
+      "then": { "properties": { "author": { "const": "station" }, "body": { "$ref": "#/$defs/spoiled_batch" } } } },
     { "if": { "properties": { "type": { "const": "station_totals" } } },
       "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/station_totals" } } } },
+    { "if": { "properties": { "type": { "const": "eligibility_ruling" } } },
+      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/eligibility_ruling" } } } },
     { "if": { "properties": { "type": { "const": "tally_shuffle" } } },
       "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/tally_shuffle" } } } },
     { "if": { "properties": { "type": { "const": "tally_decryption" } } },
@@ -66,7 +63,7 @@
     "seq_ref": { "type": "integer", "minimum": 0, "description": "seq of an earlier entry" },
 
     "ciphertext": {
-      "description": "A Damgård–Jurik ciphertext: an integer mod N^(s+1).",
+      "description": "A Paillier ciphertext: an integer mod N^2.",
       "$ref": "#/$defs/bigint"
     },
     "cell": {
@@ -87,14 +84,11 @@
         "eliminated": { "type": "array", "items": { "$ref": "#/$defs/ciphertext" } }
       }
     },
-    "form": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["serial", "positions"],
-      "properties": {
-        "serial": { "type": "string", "minLength": 1 },
-        "positions": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/ciphertext" } }
-      }
+    "encrypted_ballot": {
+      "description": "A preference-order ballot (Table II) made by the booth: the encrypted candidate at each rank, rank 1 first. Its weight E(1) is public and not posted.",
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/ciphertext" }
     },
     "dlog_proof": {
       "description": "Equal-discrete-log proof for a decryption share: (c^4)^z = a * (c_i^2)^e and v^z = b * v_i^e. z is an unreduced integer.",
@@ -124,7 +118,7 @@
           "minLength": 1,
           "description": "What is decrypted, for example tally/3 or ballot/17/candidate/2."
         },
-        "share": { "$ref": "#/$defs/bigint", "description": "c_i = c^(2 * Delta * s_i) mod N^(s+1)" },
+        "share": { "$ref": "#/$defs/bigint", "description": "c_i = c^(2 * Delta * s_i) mod N^2" },
         "proof": { "$ref": "#/$defs/dlog_proof" }
       }
     },
@@ -134,8 +128,8 @@
       "additionalProperties": false,
       "required": [
         "election_id", "candidates", "seats", "transfer_denominator", "threshold", "trustees",
-        "dealer_sign_pk", "station_sign_pk", "board_sign_pk", "printer_enc_pk",
-        "encryption", "s", "modulus_bits", "hash", "signature_scheme"
+        "dealer_sign_pk", "station_sign_pk", "board_sign_pk",
+        "encryption", "modulus_bits", "hash", "signature_scheme"
       ],
       "properties": {
         "election_id": { "type": "string", "minLength": 1 },
@@ -172,9 +166,7 @@
         "dealer_sign_pk": { "$ref": "#/$defs/hex" },
         "station_sign_pk": { "$ref": "#/$defs/hex" },
         "board_sign_pk": { "$ref": "#/$defs/hex" },
-        "printer_enc_pk": { "$ref": "#/$defs/hex" },
-        "encryption": { "const": "damgard-jurik" },
-        "s": { "type": "integer", "minimum": 1 },
+        "encryption": { "const": "paillier" },
         "modulus_bits": { "type": "integer", "minimum": 2048 },
         "hash": { "const": "SHA-256" },
         "signature_scheme": { "const": "Ed25519" }
@@ -184,10 +176,9 @@
       "description": "Posted once by the dealer, who then deletes p, q and d.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["modulus", "s", "threshold", "verification_base", "verification_keys", "encrypted_shares"],
+      "required": ["modulus", "threshold", "verification_base", "verification_keys", "encrypted_shares"],
       "properties": {
         "modulus": { "$ref": "#/$defs/bigint", "description": "N = pq" },
-        "s": { "type": "integer", "minimum": 1 },
         "threshold": { "type": "integer", "minimum": 1 },
         "verification_base": { "$ref": "#/$defs/bigint", "description": "v" },
         "verification_keys": {
@@ -216,33 +207,6 @@
         }
       }
     },
-    "form_batch": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["forms"],
-      "properties": { "forms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/form" } } }
-    },
-    "form_shuffle": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["trustee", "input", "forms", "proof"],
-      "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "input": { "$ref": "#/$defs/seq_ref" },
-        "forms": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/form" } },
-        "proof": { "$ref": "#/$defs/shuffle_proof" }
-      }
-    },
-    "form_audit": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["trustee", "serial", "shares"],
-      "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "serial": { "type": "string", "minLength": 1 },
-        "shares": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decryption_share" } }
-      }
-    },
     "ballot_batch": {
       "type": "object",
       "additionalProperties": false,
@@ -256,14 +220,43 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["serial", "ranks"],
+            "required": ["voter", "provisional", "ballot"],
             "properties": {
-              "serial": { "type": "string", "minLength": 1 },
-              "ranks": {
-                "description": "The rank number printed next to each form position, in position order.",
+              "ballot": { "$ref": "#/$defs/encrypted_ballot" },
+              "voter": {
+                "description": "The voter's pseudonym (poll-book number), so eligibility can be challenged before the count.",
+                "type": "string",
+                "minLength": 1
+              },
+              "provisional": { "type": "boolean", "description": "True if the authority must rule on this voter's eligibility." }
+            }
+          }
+        }
+      }
+    },
+    "spoiled_batch": {
+      "description": "Ballots the voters challenged (Benaloh challenge), posted after the poll closes with no identity. None may ever be cast.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["station", "ballots"],
+      "properties": {
+        "station": { "type": "string", "minLength": 1 },
+        "ballots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ballot", "ranking", "randomness"],
+            "properties": {
+              "ballot": { "$ref": "#/$defs/encrypted_ballot" },
+              "ranking": {
+                "description": "The candidate index at each rank, rank 1 first.",
+                "$ref": "#/$defs/candidate_list"
+              },
+              "randomness": {
+                "description": "The r used for each ciphertext, in the same order.",
                 "type": "array",
-                "minItems": 2,
-                "items": { "type": "integer", "minimum": 1 }
+                "items": { "$ref": "#/$defs/bigint" }
               }
             }
           }
@@ -285,6 +278,26 @@
             "properties": {
               "station": { "type": "string", "minLength": 1 },
               "check_ins": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "eligibility_ruling": {
+      "description": "Posted once, before the first tally_shuffle. Every cast ballot not listed here is counted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["excluded"],
+      "properties": {
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["voter", "reason"],
+            "properties": {
+              "voter": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 }
             }
           }
         }

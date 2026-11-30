@@ -11,7 +11,7 @@ drafted. The implementation will be in Python, with a target of 31 December 2026
 
 | Path | Contents |
 | --- | --- |
-| [`docs/stv-rules.md`](docs/stv-rules.md) | Exact STV counting rules, with 4 choices to confirm with the professor |
+| [`docs/stv-rules.md`](docs/stv-rules.md) | Exact STV counting rules, with 4 choices the professor accepted |
 | [`docs/bulletin-board.md`](docs/bulletin-board.md) | Bulletin board entry formats, encodings and proofs (draft) |
 | [`schemas/`](schemas/) | JSON Schemas for board entries and test elections |
 | [`test-elections/`](test-elections/) | 9 elections with expected results |
