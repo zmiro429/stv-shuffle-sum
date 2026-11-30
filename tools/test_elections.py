@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "test-elections"
 SCHEMA_PATH = ROOT / "schemas" / "test-election.schema.json"
 D = 1000  # transfer-value denominator
-ELGAMAL_LIMIT = 2**40  # tallies must stay below this to be decryptable
+PLAINTEXT_LIMIT = 2**1023  # tallies must stay below N^s / 2 for a 2048-bit Damgård–Jurik N
 NAMES = ["Alder", "Birch", "Cedar", "Dogwood", "Elm", "Fir"]  # made-up candidates
 
 
@@ -209,21 +209,22 @@ def main():
             raise SystemExit(f"{name}: script disagrees with the hand count: {got_rounds}, {expected['elected']}")
         elections.append((name, description, "hand-checked", m, seats, groups, expected))
 
-    popularity = [30, 25, 15, 12, 10, 8]
+    # The demo election: about 200 voters, 5 candidates, 2 seats.
+    popularity = [40, 25, 15, 12, 8]
     groups = random_groups(seed=2026, voters=200, popularity=popularity)
     elections.append((
-        "09-random-200-voters",
-        "Three seats, 200 random complete rankings (seed 2026, biased toward lower indices). "
-        "Expected results come from the script only; use it to compare the encrypted tally "
-        "with the reference counter at a realistic size.",
-        "generated", len(popularity), 3, groups, count(len(popularity), 3, groups, D),
+        "09-demo-200-voters",
+        "The demo election's size: 200 voters, 5 candidates, 2 seats, with random complete "
+        "rankings (seed 2026, biased toward lower indices). Expected results come from the "
+        "script only; use it to compare the encrypted tally with the reference counter.",
+        "generated", len(popularity), 2, groups, count(len(popularity), 2, groups, D),
     ))
 
     OUT_DIR.mkdir(exist_ok=True)
     for name, description, source, m, seats, groups, expected in elections:
         for rnd in expected["rounds"]:
             for t in rnd["tallies"]:
-                assert t["tally"] < ELGAMAL_LIMIT, f"{name}: tally too large for exponential ElGamal"
+                assert t["tally"] < PLAINTEXT_LIMIT, f"{name}: tally too large for the plaintext space"
         doc = {
             "name": name,
             "description": description,

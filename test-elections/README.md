@@ -21,7 +21,7 @@ python tools/test_elections.py
 | `06-exact-quota-zero-transfer` | Exactly the quota, so the transfer value is 0 | hand-checked |
 | `07-no-contest` | As many candidates as seats, so no rounds are counted | hand-checked |
 | `08-invalid-ballots-rejected` | Repeated, missing and unknown candidates are rejected | hand-checked |
-| `09-random-200-voters` | 200 random voters, 6 candidates, 3 seats | generated |
+| `09-demo-200-voters` | The demo election's size: 200 random voters, 5 candidates, 2 seats | generated |
 
 "Hand-checked" means the rounds and the winners were also worked out by hand, and the script
 stops if it disagrees.

@@ -11,11 +11,7 @@
     "type": {
       "enum": [
         "election_setup",
-        "dkg_commitments",
-        "dkg_shares",
-        "dkg_complaint",
-        "dkg_complaint_answer",
-        "dkg_result",
+        "key_setup",
         "form_batch",
         "form_shuffle",
         "form_audit",
@@ -27,23 +23,15 @@
         "final_result"
       ]
     },
-    "author": { "type": "string", "pattern": "^(authority|booth|trustee-[1-9][0-9]*)$" },
+    "author": { "type": "string", "pattern": "^(authority|dealer|station|trustee-[1-9][0-9]*)$" },
     "body": { "type": "object" },
     "signature": { "$ref": "#/$defs/hex" }
   },
   "allOf": [
     { "if": { "properties": { "type": { "const": "election_setup" } } },
       "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/election_setup" } } } },
-    { "if": { "properties": { "type": { "const": "dkg_commitments" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_commitments" } } } },
-    { "if": { "properties": { "type": { "const": "dkg_shares" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_shares" } } } },
-    { "if": { "properties": { "type": { "const": "dkg_complaint" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_complaint" } } } },
-    { "if": { "properties": { "type": { "const": "dkg_complaint_answer" } } },
-      "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/dkg_complaint_answer" } } } },
-    { "if": { "properties": { "type": { "const": "dkg_result" } } },
-      "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/dkg_result" } } } },
+    { "if": { "properties": { "type": { "const": "key_setup" } } },
+      "then": { "properties": { "author": { "const": "dealer" }, "body": { "$ref": "#/$defs/key_setup" } } } },
     { "if": { "properties": { "type": { "const": "form_batch" } } },
       "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/form_batch" } } } },
     { "if": { "properties": { "type": { "const": "form_shuffle" } } },
@@ -51,7 +39,7 @@
     { "if": { "properties": { "type": { "const": "form_audit" } } },
       "then": { "properties": { "author": { "$ref": "#/$defs/trustee_author" }, "body": { "$ref": "#/$defs/form_audit" } } } },
     { "if": { "properties": { "type": { "const": "ballot_batch" } } },
-      "then": { "properties": { "author": { "const": "booth" }, "body": { "$ref": "#/$defs/ballot_batch" } } } },
+      "then": { "properties": { "author": { "const": "station" }, "body": { "$ref": "#/$defs/ballot_batch" } } } },
     { "if": { "properties": { "type": { "const": "station_totals" } } },
       "then": { "properties": { "author": { "const": "authority" }, "body": { "$ref": "#/$defs/station_totals" } } } },
     { "if": { "properties": { "type": { "const": "tally_shuffle" } } },
@@ -66,8 +54,11 @@
   "$defs": {
     "hex": { "type": "string", "pattern": "^([0-9a-f]{2})+$" },
     "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "scalar": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "point": { "type": "string", "pattern": "^(00|0[23][0-9a-f]{64})$" },
+    "bigint": {
+      "description": "A non-negative integer in lowercase hex, without leading zeros.",
+      "type": "string",
+      "pattern": "^(0|[1-9a-f][0-9a-f]*)$"
+    },
     "trustee_author": { "type": "string", "pattern": "^trustee-[1-9][0-9]*$" },
     "trustee_index": { "type": "integer", "minimum": 1 },
     "candidate_index": { "type": "integer", "minimum": 1 },
@@ -75,10 +66,8 @@
     "seq_ref": { "type": "integer", "minimum": 0, "description": "seq of an earlier entry" },
 
     "ciphertext": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["c1", "c2"],
-      "properties": { "c1": { "$ref": "#/$defs/point" }, "c2": { "$ref": "#/$defs/point" } }
+      "description": "A Damgård–Jurik ciphertext: an integer mod N^(s+1).",
+      "$ref": "#/$defs/bigint"
     },
     "cell": {
       "description": "A public integer or a ciphertext.",
@@ -107,23 +96,23 @@
         "positions": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/ciphertext" } }
       }
     },
-    "cp_proof": {
-      "description": "Chaum-Pedersen proof: g^z = a * h_j^e and c1^z = b * d_j^e.",
+    "dlog_proof": {
+      "description": "Equal-discrete-log proof for a decryption share: (c^4)^z = a * (c_i^2)^e and v^z = b * v_i^e. z is an unreduced integer.",
       "type": "object",
       "additionalProperties": false,
       "required": ["a", "b", "z"],
       "properties": {
-        "a": { "$ref": "#/$defs/point" },
-        "b": { "$ref": "#/$defs/point" },
-        "z": { "$ref": "#/$defs/scalar" }
+        "a": { "$ref": "#/$defs/bigint" },
+        "b": { "$ref": "#/$defs/bigint" },
+        "z": { "$ref": "#/$defs/bigint" }
       }
     },
     "shuffle_proof": {
-      "description": "Placeholder until the proof of shuffle is chosen.",
+      "description": "Abe permutation network: one OR-proof per 2x2 switch. The data format is fixed when the mixnet is built.",
       "type": "object",
       "additionalProperties": false,
       "required": ["scheme", "data"],
-      "properties": { "scheme": { "type": "string", "minLength": 1 }, "data": { "type": "object" } }
+      "properties": { "scheme": { "const": "abe-permutation-network" }, "data": { "type": "object" } }
     },
     "decryption_share": {
       "type": "object",
@@ -135,8 +124,8 @@
           "minLength": 1,
           "description": "What is decrypted, for example tally/3 or ballot/17/candidate/2."
         },
-        "share": { "$ref": "#/$defs/point" },
-        "proof": { "$ref": "#/$defs/cp_proof" }
+        "share": { "$ref": "#/$defs/bigint", "description": "c_i = c^(2 * Delta * s_i) mod N^(s+1)" },
+        "proof": { "$ref": "#/$defs/dlog_proof" }
       }
     },
 
@@ -145,7 +134,8 @@
       "additionalProperties": false,
       "required": [
         "election_id", "candidates", "seats", "transfer_denominator", "threshold", "trustees",
-        "booth_sign_pk", "board_sign_pk", "printer_enc_pk", "curve", "hash", "signature_scheme"
+        "dealer_sign_pk", "station_sign_pk", "board_sign_pk", "printer_enc_pk",
+        "encryption", "s", "modulus_bits", "hash", "signature_scheme"
       ],
       "properties": {
         "election_id": { "type": "string", "minLength": 1 },
@@ -179,73 +169,49 @@
             }
           }
         },
-        "booth_sign_pk": { "$ref": "#/$defs/hex" },
+        "dealer_sign_pk": { "$ref": "#/$defs/hex" },
+        "station_sign_pk": { "$ref": "#/$defs/hex" },
         "board_sign_pk": { "$ref": "#/$defs/hex" },
         "printer_enc_pk": { "$ref": "#/$defs/hex" },
-        "curve": { "const": "P-256" },
+        "encryption": { "const": "damgard-jurik" },
+        "s": { "type": "integer", "minimum": 1 },
+        "modulus_bits": { "type": "integer", "minimum": 2048 },
         "hash": { "const": "SHA-256" },
         "signature_scheme": { "const": "Ed25519" }
       }
     },
-    "dkg_commitments": {
+    "key_setup": {
+      "description": "Posted once by the dealer, who then deletes p, q and d.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["trustee", "commitments"],
+      "required": ["modulus", "s", "threshold", "verification_base", "verification_keys", "encrypted_shares"],
       "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "commitments": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } }
-      }
-    },
-    "dkg_shares": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["trustee", "encrypted_shares"],
-      "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "encrypted_shares": {
+        "modulus": { "$ref": "#/$defs/bigint", "description": "N = pq" },
+        "s": { "type": "integer", "minimum": 1 },
+        "threshold": { "type": "integer", "minimum": 1 },
+        "verification_base": { "$ref": "#/$defs/bigint", "description": "v" },
+        "verification_keys": {
           "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["trustee", "key"],
+            "properties": {
+              "trustee": { "$ref": "#/$defs/trustee_index" },
+              "key": { "$ref": "#/$defs/bigint", "description": "v_i = v^(Delta * s_i)" }
+            }
+          }
+        },
+        "encrypted_shares": {
+          "description": "Each trustee's key share s_i, encrypted to that trustee's enc_pk.",
+          "type": "array",
+          "minItems": 1,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": ["to", "ciphertext"],
             "properties": { "to": { "$ref": "#/$defs/trustee_index" }, "ciphertext": { "$ref": "#/$defs/hex" } }
-          }
-        }
-      }
-    },
-    "dkg_complaint": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["trustee", "against"],
-      "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "against": { "$ref": "#/$defs/trustee_index" }
-      }
-    },
-    "dkg_complaint_answer": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["trustee", "to", "share"],
-      "properties": {
-        "trustee": { "$ref": "#/$defs/trustee_index" },
-        "to": { "$ref": "#/$defs/trustee_index" },
-        "share": { "$ref": "#/$defs/scalar" }
-      }
-    },
-    "dkg_result": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["qualified", "public_key", "verification_keys"],
-      "properties": {
-        "qualified": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/trustee_index" } },
-        "public_key": { "$ref": "#/$defs/point" },
-        "verification_keys": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["trustee", "key"],
-            "properties": { "trustee": { "$ref": "#/$defs/trustee_index" }, "key": { "$ref": "#/$defs/point" } }
           }
         }
       }
@@ -315,11 +281,10 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["station", "check_ins", "tokens_used"],
+            "required": ["station", "check_ins"],
             "properties": {
               "station": { "type": "string", "minLength": 1 },
-              "check_ins": { "type": "integer", "minimum": 0 },
-              "tokens_used": { "type": "integer", "minimum": 0 }
+              "check_ins": { "type": "integer", "minimum": 0 }
             }
           }
         }
@@ -331,7 +296,11 @@
       "required": ["trustee", "step", "round", "input", "ballots", "proof"],
       "properties": {
         "trustee": { "$ref": "#/$defs/trustee_index" },
-        "step": { "type": "string", "minLength": 1, "description": "Paper protocol step, for example P4.1." },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "description": "mix-voters for the mix across voters, or a paper protocol step such as P4.1."
+        },
         "round": { "type": "integer", "minimum": 0 },
         "input": { "$ref": "#/$defs/seq_ref" },
         "ballots": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ballot_table" } },
