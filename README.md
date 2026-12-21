@@ -4,19 +4,19 @@ Verifiable, coercion-resistant STV (single transferable vote) voting, built on t
 Shuffle-Sum protocol (Benaloh, Moran, Naish, Ramchen, Teague, 2009). Final project for the
 Applied Cryptography Workshop.
 
-**Status:** the design is final and approved. The crypto library is written, in Python; the
-bulletin board, mixnet, booth, tally and verifier are not.
+**Status:** the design is final and approved. The crypto library and the bulletin board
+are written, in Python; the mixnet, booth, tally and verifier are not.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption |
+| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, signatures, bulletin board |
 | [`tests/`](tests/) | Tests for `stv/` |
 | [`docs/architecture.md`](docs/architecture.md) | Final architecture, high level: components, one vote, the count |
 | [`docs/crypto.md`](docs/crypto.md) | Final architecture, low level: every formula and protocol step |
 | [`docs/stv-rules.md`](docs/stv-rules.md) | Exact STV counting rules, with 4 choices the professor accepted |
-| [`docs/bulletin-board.md`](docs/bulletin-board.md) | Bulletin board entry formats, encodings and proofs (draft) |
+| [`docs/bulletin-board.md`](docs/bulletin-board.md) | Bulletin board entry formats, encodings and proofs |
 | [`schemas/`](schemas/) | JSON Schemas for board entries and test elections |
 | [`test-elections/`](test-elections/) | 9 elections with expected results |
 | [`tools/test_elections.py`](tools/test_elections.py) | Regenerates the test elections |
@@ -36,7 +36,7 @@ pip install -e ".[dev]"
 python -m pytest
 ```
 
-The tests use small keys, so they take under a second. Small keys are not secure.
+The tests use small keys, so they take a few seconds. Small keys are not secure.
 
 ## Regenerating the test elections
 

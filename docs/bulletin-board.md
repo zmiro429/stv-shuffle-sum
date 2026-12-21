@@ -4,10 +4,8 @@ The bulletin board is a public, append-only list of signed entries. Everything t
 needs is on it, and nothing on it may reveal a single voter's ranking. The JSON Schema for one
 entry is [`schemas/board-entry.schema.json`](../schemas/board-entry.schema.json).
 
-Status: draft, updated 2026-11-30 for the professor's answers: threshold Paillier, Abe's
-mixnet, booth encryption with a Benaloh challenge, casting at the desk, and ballots posted
-with the voter's pseudonym. Choices marked
-**[proposal]** are waiting on the library choice (the implementation is in Python).
+Status: the board itself is built (`stv/board.py`, `stv/signing.py`). The proof data of a shuffle is
+fixed when the mixnet is built. The choice marked **[proposal]** is not built yet.
 
 ## Encoding
 
@@ -21,12 +19,12 @@ with the voter's pseudonym. Choices marked
 
 | Type | Encoding |
 | --- | --- |
-| Encryption **[proposal: sizes]** | Threshold Paillier with a 2048-bit `N` |
+| Encryption | Threshold Paillier with a 2048-bit `N` |
 | Ciphertext | Hex integer mod `N²`: `E(m; r) = (1 + N)^m · r^N` |
 | Public-randomness encryption | `r = 1`, so `E(m) = (1 + N)^m mod N²`. Anyone can check it, and the next shuffle re-randomizes it. |
 | Hash | SHA-256, 64 hex characters |
 | Ballot fingerprint | SHA-256 of the canonical form of the ballot's ciphertext list; printed on the receipt |
-| Signature **[proposal]** | Ed25519, hex |
+| Signature | Ed25519, hex (Python's `cryptography` library) |
 | Share transport **[proposal]** | X25519 + HKDF-SHA256 + AES-256-GCM, as one hex blob |
 
 ## Entry envelope
@@ -42,10 +40,28 @@ with the voter's pseudonym. Choices marked
 
 - An entry's hash is SHA-256 of the canonical form of the whole entry, signature included.
   The next entry's `prev_hash` is that hash, so changing any entry breaks the chain.
+  Dropping the newest entries does not, so observers also compare the board's **head**: the hash of
+  its newest entry.
 - Authors' public keys are in `election_setup`. The authority's own key is published before
   the election.
 - Entries carry no timestamps; the order on the board is the record. Ballots arrive in
   numbered batches, each ballot with the voter's pseudonym (rule 3).
+
+## What the board checks
+
+The board refuses an entry unless:
+
+- it matches the JSON Schema, and none of its strings contains a newline;
+- `seq` and `prev_hash` continue the chain;
+- the signature is the author's, and a trustee posts only as itself;
+- the first entry is `election_setup`, with candidates and trustees numbered 1, 2, 3, … and a
+  threshold no higher than the number of trustees;
+- it isn't a second `election_setup`, `key_setup`, `station_totals`, `eligibility_ruling` or
+  `final_result`.
+
+A board file holds one canonical entry per line, and everything is checked again when it is loaded.
+The board does not check what entries mean. Ballots, proofs and tallies are checked by the parts that
+use them, and by the verifier.
 
 ## Entry types, in election order
 

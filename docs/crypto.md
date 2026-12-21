@@ -126,6 +126,11 @@ For test election 09 (3 rounds), that adds up on one core to:
 So tests use a small `N`, and the full demo needs one process per CPU core and probably a faster
 big-integer library (such as `gmpy2`). Key setup takes about 20 seconds.
 
+**Board size.** One full-size mix entry with its proof is about 57 MB, so the whole demo's board would
+be about 1.7 GB. The mixnet should leave the commitments `a` out of its proofs: the verifier
+recomputes `a = z^N · u^(−e_branch)` and checks that the hash gives the same `e`. That is just as
+secure and about halves the size.
+
 ## 10. How this was checked
 
 A throwaway script ran sections 2–5 and 8 with a 320-bit `N` and 128-bit challenges: threshold
