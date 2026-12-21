@@ -117,8 +117,14 @@ and `4t` to check.
 | One tally with 5 candidates | 240,000 |
 | One removal with 5 candidates | 240,000 |
 
-The whole demo needs about a million, or roughly a day on one core. So tests use a small `N`, and
-the full demo needs a faster big-integer library (such as `gmpy2`) and one process per CPU core.
+For test election 09 (3 rounds), that adds up on one core to:
+
+- **Shuffles:** about 1.2 million exponentiations, or 29 hours.
+- **Decryptions:** about 9,400, with 3 shares each. Making a share takes about 0.7 s and checking
+  one about 0.5 s (measured with `stv/threshold.py`), so 5 hours to make them and 4 to check them.
+
+So tests use a small `N`, and the full demo needs one process per CPU core and probably a faster
+big-integer library (such as `gmpy2`). Key setup takes about 20 seconds.
 
 ## 10. How this was checked
 
