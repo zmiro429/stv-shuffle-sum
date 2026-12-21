@@ -4,12 +4,15 @@ Verifiable, coercion-resistant STV (single transferable vote) voting, built on t
 Shuffle-Sum protocol (Benaloh, Moran, Naish, Ramchen, Teague, 2009). Final project for the
 Applied Cryptography Workshop.
 
-**Status:** the design is final and approved; the implementation, in Python, starts now.
+**Status:** the design is final and approved. The crypto library is written, in Python; the
+bulletin board, mixnet, booth, tally and verifier are not.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
+| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption |
+| [`tests/`](tests/) | Tests for `stv/` |
 | [`docs/architecture.md`](docs/architecture.md) | Final architecture, high level: components, one vote, the count |
 | [`docs/crypto.md`](docs/crypto.md) | Final architecture, low level: every formula and protocol step |
 | [`docs/stv-rules.md`](docs/stv-rules.md) | Exact STV counting rules, with 4 choices the professor accepted |
@@ -23,6 +26,17 @@ Applied Cryptography Workshop.
 
 Start with [`docs/architecture.md`](docs/architecture.md), then
 [`docs/crypto.md`](docs/crypto.md).
+
+## Running the tests
+
+Needs Python 3.10 or newer. From the repo folder:
+
+```
+pip install -e ".[dev]"
+python -m pytest
+```
+
+The tests use small keys, so they take under a second. Small keys are not secure.
 
 ## Regenerating the test elections
 
