@@ -13,11 +13,11 @@ with the voter's pseudonym. Choices marked
 
 - Entries are JSON. Hashes and signatures are computed over the **RFC 8785 canonical form**
   (JCS): UTF-8, keys sorted, no whitespace.
-- No floating-point numbers anywhere. Indices, ranks, counts and tallies are JSON integers.
-  With `D` = 1000, tallies stay below 2^53 (exact in every JSON parser) for up to 5 seats and
-  9,000 voters.
-- Big integers (the modulus, ciphertexts, decryption shares, proof values) are lowercase hex
-  strings without leading zeros.
+- No floating-point numbers anywhere. Indices, ranks and counts are JSON integers.
+- Big integers are lowercase hex strings without leading zeros: the modulus, ciphertexts,
+  decryption shares, proof values, and each round's tallies, `scale` and `quota_scaled`. Tallies
+  grow by a factor of `D` with every transfer round, so with many seats they pass 2^53, the
+  largest integer every JSON parser reads exactly.
 
 | Type | Encoding |
 | --- | --- |
@@ -74,7 +74,8 @@ Notes:
 - **The booth encrypts.** The voter ranks on a screen, and the booth encrypts the candidate
   at each rank with fresh randomness: a preference-order ballot (Table II), weight `E(1)`. It
   prints the ciphertexts as a QR code with the ballot's fingerprint. That printout is the
-  receipt.
+  receipt. A ballot takes 512 bytes per candidate and one QR code holds at most 2,953, so the
+  booth prints one QR code for every 5 candidates.
 - **Booth signature.** After the voter chooses, the booth signs the canonical form of
   `{election_id, booth, action, fingerprint}`, with `action` = `cast` or `spoil`. The board
   accepts a ballot for casting only with a valid `cast` signature. This stops ballots encrypted

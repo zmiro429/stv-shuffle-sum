@@ -352,8 +352,8 @@
       "required": ["round", "scale", "quota_scaled", "tallies", "elected", "eliminated", "transfers"],
       "properties": {
         "round": { "type": "integer", "minimum": 1 },
-        "scale": { "type": "integer", "minimum": 1 },
-        "quota_scaled": { "type": "integer", "minimum": 1 },
+        "scale": { "$ref": "#/$defs/bigint" },
+        "quota_scaled": { "$ref": "#/$defs/bigint" },
         "tallies": {
           "type": "array",
           "items": {
@@ -362,7 +362,7 @@
             "required": ["candidate", "tally"],
             "properties": {
               "candidate": { "$ref": "#/$defs/candidate_index" },
-              "tally": { "type": "integer", "minimum": 0 }
+              "tally": { "$ref": "#/$defs/bigint" }
             }
           }
         },
