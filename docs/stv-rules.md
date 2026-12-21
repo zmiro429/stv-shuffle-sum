@@ -69,9 +69,10 @@ The final result is the `elected` list.
 
 `S` is multiplied by `D` once per round with a transfer, and there are at most `s − 1` such
 rounds, so the largest tally is at most `V · D^(s − 1)`. Ballots are encrypted with threshold
-Paillier (2048-bit `N`), whose plaintexts go up to `N`, so decryption is direct and any
-realistic election fits. Tallies must stay below `N / 2`, the margin the paper's range proofs
-need. For example, 1,000 voters, 5 seats and `D` = 1,000 give 10^15.
+Paillier (2048-bit `N`), whose plaintexts go up to `N`, so decryption is direct. Tallies must stay
+below `N / 2`, the margin the paper's range proofs need. With `D` = 1,000 and a million voters
+that allows about 200 seats, so any realistic election fits. The election setup must check
+`V · D^(s − 1) < N / 2`, with `V` the number of registered voters.
 
 ## Our choices (accepted by the professor, 2026-11-30)
 

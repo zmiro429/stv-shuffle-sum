@@ -36,8 +36,14 @@ below include his answers of 2026-11-30.
 - **Team:** 2 people. Owners per workstream are still open.
 - **Programming language:** Python 3 with pytest. The professor has no preference; we chose
   Python because it is easier to read, and speed doesn't matter at this size.
+- **Any election size (required, 2026-12-22):** the code must work for any number of voters,
+  candidates, seats and trustees. Never hard-code a size: read it from `election_setup`. Test
+  each new part at several sizes, as `tests/test_election_sizes.py` does.
 - **Demo election:** about 200 voters, 5 candidates and 2 seats. Test election
-  `09-demo-200-voters` has exactly this size.
+  `09-demo-200-voters` has exactly this size. It is only an example.
+- **Simulation UI (required, later stage):** a UI that shows the simulated election, built after
+  the backend works. Until then, keep the logic in `stv/` free of printing and input, so the UI
+  can call it directly.
 - **Deadline:** finish by 2026-12-31. The official deadline is about 2027-01-18 (to confirm),
   which leaves a buffer.
 - **Everything is simulated:** desk, booth, printer, scanner and receipts (PDF).
@@ -200,6 +206,7 @@ later dates need to be reset:
    Benaloh challenge.
 3. **17–24 Dec:** Shuffle-Sum tally and verifier, written by different people.
 4. **25–31 Dec:** polling-station simulator, end-to-end demo, final report and presentation.
+5. **After that:** the simulation UI.
 
 Physical procedures (key ceremony, chain of custody, disputes, failures) are documented in
 the design doc only, not built.
