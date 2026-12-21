@@ -3,10 +3,10 @@ name = "stv-shuffle-sum"
 version = "0.1.0"
 description = "Verifiable, coercion-resistant STV voting with Shuffle-Sum"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["cryptography", "jsonschema"]
 
 [project.optional-dependencies]
-dev = ["pytest", "jsonschema"]
+dev = ["pytest"]
 
 [build-system]
 requires = ["setuptools"]

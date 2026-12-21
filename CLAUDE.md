@@ -7,8 +7,8 @@ the design to be judged against the paper's threat model, mainly coercion resist
 
 Status as of 2026-12-22: the professor approved the design. The crypto library is written in
 `stv/`: `paillier.py`, `fiat_shamir.py`, `dealer.py` and `threshold.py` (`docs/crypto.md`,
-sections 2–4 and 6). Next are the bulletin board, Abe's mixnet and the booth. The decisions
-below include his answers of 2026-11-30.
+sections 2–4 and 6), and so is the bulletin board: `signing.py` and `board.py`. Next are
+Abe's mixnet and the booth. The decisions below include his answers of 2026-11-30.
 
 ## Source of truth
 
