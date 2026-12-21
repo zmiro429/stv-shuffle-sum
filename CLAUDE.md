@@ -5,12 +5,14 @@ STV (single transferable vote) election built on the **Shuffle-Sum** protocol
 (https://talmoran.net/papers/BMNRT09-shuffle-sum.pdf). Moran co-wrote Shuffle-Sum, so expect
 the design to be judged against the paper's threat model, mainly coercion resistance.
 
-Status as of 2026-11-30: design phase. The counting rules, bulletin board formats and test
-elections are drafted. There is no implementation yet. The professor answered the 7 questions
-in our review paper on 2026-11-30, and the decisions below include his answers.
+Status as of 2026-12-22: the professor approved the design, and implementation starts now. The
+only code so far is the test-election generator. The decisions below include his answers of
+2026-11-30.
 
 ## Source of truth
 
+- **Final architecture:** [`docs/architecture.md`](docs/architecture.md) (high level) and
+  [`docs/crypto.md`](docs/crypto.md) (exact formulas and protocol steps). Implement from these.
 - **Design doc (shared with the teammate):** "STV Voting System Architecture",
   https://claude.ai/artifact/5oorUCjoxNLjzsZ36HnZwY (Claude Docs project id
   `26eda466-d476-4464-baf1-5a60e55ecf83`).
@@ -66,6 +68,12 @@ in our review paper on 2026-11-30, and the decisions below include his answers.
 - **Cast-as-intended check (our addition):** a Benaloh challenge. After the booth prints a
   ballot, the voter casts it or challenges it. A challenged ballot is opened (ranking and
   randomness published), can never be cast, and the voter starts again.
+- **Booth signature (our addition, in the design the professor approved):** the booth signs each
+  printout after the voter chooses, as `cast` or `spoil`. The board accepts only `cast`. The
+  `cast`/`spoil` label was added on 2026-12-22, after his approval.
+- **Speed:** a full-size demo needs about a million 90 ms exponentiations (`docs/crypto.md`,
+  section 9). Test with a small `N`; run the demo with a fast big-integer library and one
+  process per core.
 - **Tally (professor, 2026-11-30):** the main Shuffle-Sum protocol only (Protocols 1a–1d and
   2–4), with each round's tallies published. Table-Sum (Section III-A, Protocol 12) and tally
   hiding (Section III-B) are optional, only if time remains.
@@ -181,7 +189,8 @@ ballot. We accept this, as the professor advised, so that eligibility can be cha
 
 ## Build order
 
-Proposed dates, to finish by 31 December 2026:
+These dates were proposed before the approval. As of 2026-12-22 no phase has started, so they
+need to be reset:
 
 1. **1–7 Dec:** Python project setup, plaintext reference STV counter, crypto library
    (threshold Paillier, dealer key setup, threshold decryption and its proofs, Fiat–Shamir).

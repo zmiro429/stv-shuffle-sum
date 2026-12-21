@@ -51,10 +51,10 @@ with the voter's pseudonym. Choices marked
 
 | Type | Author | Body | Phase |
 | --- | --- | --- | --- |
-| `election_setup` | authority | `election_id`, `candidates`, `seats`, `transfer_denominator`, `threshold`, `trustees` (index, signing key, encryption key), `dealer_sign_pk`, `station_sign_pk`, `board_sign_pk`, `encryption`, `modulus_bits`, `hash`, `signature_scheme` | Setup |
+| `election_setup` | authority | `election_id`, `candidates`, `seats`, `transfer_denominator`, `threshold`, `trustees` (index, signing key, encryption key), `dealer_sign_pk`, `station_sign_pk`, `board_sign_pk`, `booths` (id and signing key), `encryption`, `modulus_bits`, `hash`, `signature_scheme` | Setup |
 | `key_setup` | dealer | `modulus` N, `threshold`, `verification_base` v, `verification_keys` (v_i per trustee), `encrypted_shares` (one per trustee) | Key setup |
-| `ballot_batch` | station | `station`, `batch`, `ballots`: each the `voter` pseudonym, a `provisional` flag and the encrypted `ballot` (one ciphertext per rank) | Polling |
-| `spoiled_batch` | station | `station`, `ballots`: each a challenged `ballot`, its `ranking` and the `randomness` for each ciphertext | Close of poll |
+| `ballot_batch` | station | `station`, `batch`, `ballots`: each the `voter` pseudonym, a `provisional` flag, the encrypted `ballot` (one ciphertext per rank), the `booth` and its `booth_signature` | Polling |
+| `spoiled_batch` | station | `station`, `ballots`: each a challenged `ballot`, its `ranking`, the `randomness` for each ciphertext, the `booth` and its `booth_signature` | Close of poll |
 | `station_totals` | authority | per station: `check_ins` | Close of poll |
 | `eligibility_ruling` | authority | `excluded`: each a `voter` pseudonym and a `reason` | Before the tally |
 | `tally_shuffle` | trustee | `trustee`, `step` (`mix-voters`, or a paper protocol step such as `P4.1`), `round`, `input`, `ballots` (tables), `proof` | Tally |
@@ -75,6 +75,10 @@ Notes:
   at each rank with fresh randomness: a preference-order ballot (Table II), weight `E(1)`. It
   prints the ciphertexts as a QR code with the ballot's fingerprint. That printout is the
   receipt.
+- **Booth signature.** After the voter chooses, the booth signs the canonical form of
+  `{election_id, booth, action, fingerprint}`, with `action` = `cast` or `spoil`. The board
+  accepts a ballot for casting only with a valid `cast` signature. This stops ballots encrypted
+  outside the booth, and stops a voter from casting a ballot they already challenged.
 - **Benaloh challenge.** Before casting, the voter may challenge the printed ballot. The booth
   then prints its ranking and randomness for the voter and sends it to the station, which posts
   all challenged ballots in one `spoiled_batch` after the poll closes, with no identity.
@@ -126,9 +130,9 @@ when the mixnet is built.
 2. `key_setup`: signed by the dealer, with one verification key per trustee.
 3. Every switch proof in every mix, and every decryption-share proof.
 4. Every public step, recomputed.
-5. Every cast ballot: it has `m` ciphertexts, its fingerprint matches no spoiled ballot and no
+5. Every cast ballot: it has `m` ciphertexts and a valid booth signature for `cast`, its fingerprint matches no spoiled ballot and no
    other cast ballot, and its voter pseudonym appears on no other ballot.
-6. Every spoiled ballot: its ranking is a permutation of `1..m`, and encrypting it with the
+6. Every spoiled ballot: it has a valid booth signature for `spoil`, its ranking is a permutation of `1..m`, and encrypting it with the
    posted randomness gives exactly the posted ciphertexts.
 7. The first mix across voters takes exactly the cast ballots that `eligibility_ruling` did not
    exclude.
