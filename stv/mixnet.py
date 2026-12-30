@@ -8,6 +8,7 @@ proves "I passed or swapped these two items, and changed nothing else" without s
 
 import secrets
 from dataclasses import dataclass
+from itertools import repeat
 
 from stv.fiat_shamir import CHALLENGE_BITS, big_to_hex, challenge, hex_to_big
 
@@ -95,11 +96,12 @@ def _inputs_for_bottom_half(order):
 # Shuffling
 
 
-def shuffle(public_key, items, election_id, step, trustee):
+def shuffle(public_key, items, election_id, step, trustee, map_function=map):
     """One trustee's shuffle. Returns the shuffled items and one SwitchProof per switch.
 
     The secret order and randomness are never returned. `step` must be different for every shuffle
-    in the election, so that no proof fits anywhere else.
+    in the election, so that no proof fits anywhere else. Pass a process pool's map as map_function
+    to use many CPU cores.
     """
     items = [tuple(item) for item in items]
     if not _well_formed(public_key, items):
@@ -109,24 +111,40 @@ def shuffle(public_key, items, election_id, step, trustee):
     order = list(range(len(items)))
     secrets.SystemRandom().shuffle(order)
 
-    wires, proofs = list(items), []
-    for number, (i, j, swap) in enumerate(route(order)):
-        # Step 2: re-encrypt both items, and pass or swap them.
-        inputs = (wires[i], wires[j])
-        moved = (inputs[1], inputs[0]) if swap else inputs
-        randomness = [[public_key.random_unit() for _ in item] for item in moved]
-        outputs = tuple(
-            tuple(public_key.re_encrypt(c, rho) for c, rho in zip(item, rhos))
-            for item, rhos in zip(moved, randomness)
+    switches = route(order)
+
+    # Step 2: re-encrypt both items of each switch, and pass or swap them. The slow part doesn't
+    # depend on the items, so all of it can be computed first, in parallel.
+    width = len(items[0]) if items else 0
+    randomness = [
+        [[public_key.random_unit() for _ in range(width)] for _ in range(2)] for _ in switches
+    ]
+    random_parts = iter(map_function(
+        public_key.random_part, [rho for switch in randomness for item in switch for rho in item]
+    ))
+    wires, inputs, outputs = list(items), [], []
+    for i, j, swap in switches:
+        before = (wires[i], wires[j])
+        moved = (before[1], before[0]) if swap else before
+        after = tuple(
+            tuple(c * next(random_parts) % public_key.modulus_squared for c in item) for item in moved
         )
-        # Step 3: prove it.
-        context = (election_id, step, trustee, number)
-        proofs.append(_prove_switch(public_key, inputs, outputs, swap, randomness, context))
-        wires[i], wires[j] = outputs
+        inputs.append(before)
+        outputs.append(after)
+        wires[i], wires[j] = after
+
+    # Step 3: prove every switch.
+    swaps = [swap for _, _, swap in switches]
+    contexts = [(election_id, step, trustee, number) for number in range(len(switches))]
+    proofs = list(map_function(
+        _prove_switch, repeat(public_key), inputs, outputs, swaps, randomness, contexts
+    ))
     return wires, proofs
 
 
-def verify_shuffle(public_key, items, shuffled, proofs, election_id, step, trustee):
+def verify_shuffle(
+    public_key, items, shuffled, proofs, election_id, step, trustee, map_function=map
+):
     """Anyone can check a shuffle by following the items through the network, switch by switch."""
     items, shuffled = [tuple(item) for item in items], [tuple(item) for item in shuffled]
     if not _well_formed(public_key, items):
@@ -135,13 +153,15 @@ def verify_shuffle(public_key, items, shuffled, proofs, election_id, step, trust
     if len(proofs) != len(switches):
         return False
 
-    wires = list(items)
-    for number, ((i, j, _), proof) in enumerate(zip(switches, proofs)):
-        context = (election_id, step, trustee, number)
-        if not _verify_switch(public_key, (wires[i], wires[j]), proof, context):
+    wires, inputs = list(items), []
+    for (i, j, _), proof in zip(switches, proofs):
+        if len(proof.outputs) != 2:
             return False
+        inputs.append((wires[i], wires[j]))
         wires[i], wires[j] = proof.outputs
-    return wires == shuffled
+    contexts = [(election_id, step, trustee, number) for number in range(len(switches))]
+    checks = map_function(_verify_switch, repeat(public_key), inputs, proofs, contexts)
+    return all(checks) and wires == shuffled
 
 
 def _well_formed(public_key, items):
@@ -185,7 +205,7 @@ def _prove_switch(public_key, inputs, outputs, swap, randomness, context):
 
 def _verify_switch(public_key, inputs, proof, context):
     width = len(inputs[0])
-    if not (len(proof.outputs) == len(proof.challenges) == len(proof.answers) == 2):
+    if not len(proof.challenges) == len(proof.answers) == 2:
         return False
     if any(len(item) != width for item in proof.outputs) or not _well_formed(public_key, proof.outputs):
         return False

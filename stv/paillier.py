@@ -32,17 +32,19 @@ class PublicKey:
             raise ValueError("r must be coprime to N")
         # (1 + N)^x = 1 + x*N mod N^2: every later binomial term contains N^2.
         message_part = 1 + x * self.modulus
-        random_part = pow(r, self.modulus, self.modulus_squared)
-        return message_part * random_part % self.modulus_squared
+        return message_part * self.random_part(r) % self.modulus_squared
 
     def encrypt_public(self, x):
         """E(x; 1), which hides nothing: anyone can recompute it. The next shuffle hides it."""
         return self.encrypt(x, 1)
 
+    def random_part(self, rho):
+        """rho^N mod N^2: the slow part of encrypting. Multiplying by it re-encrypts."""
+        return pow(rho, self.modulus, self.modulus_squared)
+
     def re_encrypt(self, ciphertext, rho):
         """Same plaintext, new look: c * rho^N. Use rho = random_unit() and keep it secret."""
-        random_part = pow(rho, self.modulus, self.modulus_squared)
-        return ciphertext * random_part % self.modulus_squared
+        return ciphertext * self.random_part(rho) % self.modulus_squared
 
     def add(self, ciphertexts):
         """Encrypts the sum of the plaintexts: multiply the ciphertexts."""

@@ -96,8 +96,9 @@ all trustees, and "decrypt" means threshold decryption with proofs.
 
 1. **First-preference form (Protocol 2).** Encrypt the candidate row, shuffle, decrypt the
    preference row, sort by preference. Give the first column weight `W` and the others `E(0)`.
-   Encrypt the preference row, shuffle with the weights, decrypt the candidate row, sort. Each
-   ballot now has weights `W′_i`: `W` for its current first choice, 0 for the rest.
+   Shuffle the candidate and weight rows, decrypt the candidate row, sort. (The paper also shuffles
+   the preference row here. We keep it from before the step, so we don't need to.) Each ballot now
+   has weights `W′_i`: `W` for its current first choice, 0 for the rest.
 2. **Tally (Protocol 1b).** For each candidate, `T_i = ⊕ W′_i` over all ballots. Decrypt `T_i`.
 3. **Reweight, if anyone is elected (Protocol 1c).** With `t_i` the tally and `q` the quota,
    `a_i = ⌊D(t_i − qS) / t_i⌋`. For each ballot, `W` becomes the sum of `a_i ⊗ W′_i` over the
@@ -110,28 +111,29 @@ all trustees, and "decrypt" means threshold decryption with proofs.
 
 ## 9. Cost
 
-A 2048-bit `N` means 4096-bit arithmetic: about 90 ms per exponentiation with Python's `pow`
-(measured 2026-12-22). A switch on tuples of width `t` costs about `6t` of them to make and prove,
+A 2048-bit `N` means 4096-bit arithmetic: 60 to 100 ms per exponentiation with Python's `pow`. A switch on tuples of width `t` costs about `6t` of them to make and prove,
 and `4t` to check.
 
 | Step (200 ballots, 5 candidates, 5 trustees) | Exponentiations to prove |
 | --- | --- |
 | Mix across voters | 202,000 |
 | To candidate order | 96,000 |
-| One tally with 5 candidates | 240,000 |
+| One tally with 5 candidates | 192,000 |
 | One removal with 5 candidates | 240,000 |
 
 For test election 09 (3 rounds), that adds up on one core to:
 
-- **Shuffles:** about 1.2 million exponentiations, or 29 hours.
+- **Shuffles:** about 1.1 million exponentiations to prove and 0.7 million to check.
 - **Decryptions:** about 9,400, with 3 shares each. Making a share takes about 0.7 s and checking
-  one about 0.5 s (measured with `stv/threshold.py`), so 5 hours to make them and 4 to check them.
+  one about 0.5 s.
 
-So tests use a small `N`, and the full demo needs one process per CPU core and probably a faster
-big-integer library (such as `gmpy2`). Key setup takes about 20 seconds.
+That is 35 to 60 hours of one core. The count can use many cores: the 20 threads of our computer gave
+a 12-fold speed-up, so we expect the full demo to take 3 to 5 hours. We have not run it yet. Tests use
+a small `N`: with 128 bits, the same election takes about 40 seconds. Key setup takes about 20
+seconds.
 
 **Board size.** Proofs take about 4.2 kB per switch for each ciphertext in a tuple. That is 28 MB for one
-trustee's mix across voters, and about 0.9 GB for the whole demo. Leaving the commitments out of the
+trustee's mix across voters, and about 1 GB for the whole demo. Leaving the commitments out of the
 shuffle proofs saves about half.
 
 ## 10. How this was checked
@@ -141,4 +143,5 @@ decryption with several sets of 3 trustees, both share-proof equations, both swi
 a full encrypted count of test election 03, which gave the expected tallies and winners. It used
 plain shuffles instead of the network and skipped the hashing and signatures.
 
-Sections 2–7 are now implemented in `stv/`, with their own tests. Section 8 is not.
+All sections are now implemented in `stv/`, with their own tests. The encrypted count gives the exact
+expected result for all 9 test elections, and for a small election at the full key size.
