@@ -4,8 +4,7 @@ The bulletin board is a public, append-only list of signed entries. Everything t
 needs is on it, and nothing on it may reveal a single voter's ranking. The JSON Schema for one
 entry is [`schemas/board-entry.schema.json`](../schemas/board-entry.schema.json).
 
-Status: the board itself is built (`stv/board.py`, `stv/signing.py`). The proof data of a shuffle is
-fixed when the mixnet is built. The choice marked **[proposal]** is not built yet.
+Status: the board itself is built (`stv/board.py`, `stv/signing.py`). The choice marked **[proposal]** is not built yet.
 
 ## Encoding
 
@@ -138,8 +137,13 @@ order is unknown, responses are unreduced integers.
 that either `y0/x0` and `y1/x1`, or `y0/x1` and `y1/x0`, are both `N`-th powers mod `N²`
 (re-encryptions).
 For tuples, the ratios are taken element by element and the proof covers every element.
-Encoding: `{"scheme": "abe-permutation-network", "data": object}`. The data format is fixed
-when the mixnet is built.
+Encoding: `{"scheme": "abe-permutation-network", "shuffles": [[switch, …], …]}`, with one list of
+switches per shuffled list: one for the mix across voters, or one per ballot when each ballot's
+columns are shuffled. The switches come in the order of `route` in `stv/mixnet.py`, which depends
+only on the length of the list. One switch is
+`{"outputs": [y0, y1], "challenges": [e_pass, e_swap], "answers": [z_pass, z_swap]}`, where
+`y0`, `y1`, `z_pass` and `z_swap` are lists of bigints. The verifier recomputes the commitments
+([`crypto.md`](crypto.md), section 5).
 
 ## What the verifier checks
 

@@ -4,7 +4,7 @@ This explains the code: what each file does, how the files fit together, and wha
 For the election itself, read [`architecture.md`](architecture.md). For the math, read
 [`crypto.md`](crypto.md).
 
-Status on 2026-12-30: the crypto library and the bulletin board work. Everything marked *planned* is
+Status on 2026-12-30: the crypto library, the bulletin board and the mixnet work. Everything marked *planned* is
 designed but not written.
 
 ## The idea in four sentences
@@ -25,7 +25,7 @@ flowchart TD
   BOOTH[booth.py<br/><i>planned</i>]
   TALLY[tally.py<br/><i>planned</i>] --> MIX
   VER[verifier.py<br/><i>planned</i>] --> MIX
-  MIX[mixnet.py<br/><i>planned</i>]
+  MIX[mixnet.py]
   BOOTH & TALLY & VER --> BOARD[board.py]
   TALLY & VER --> THR[threshold.py]
   BOOTH & MIX --> PAI[paillier.py]
@@ -43,9 +43,9 @@ flowchart TD
 | [`dealer.py`](../stv/dealer.py) | Makes the election key and splits it among the trustees | `deal`, `share_is_valid` |
 | [`threshold.py`](../stv/threshold.py) | Lets enough trustees decrypt together, each proving they were honest | `make_share`, `verify_share`, `decrypt` |
 | [`fiat_shamir.py`](../stv/fiat_shamir.py) | Turns data into fixed bytes and hashes it into a proof's challenge | `canonical_json`, `challenge` |
+| [`mixnet.py`](../stv/mixnet.py) | Shuffles encrypted items and proves nothing was changed | `shuffle`, `verify_shuffle`, `route` |
 | [`signing.py`](../stv/signing.py) | Signs data and checks signatures | `sign`, `signature_is_valid` |
 | [`board.py`](../stv/board.py) | The public, append-only list of signed entries | `Board.post`, `Board.append`, `make_receipt` |
-| `mixnet.py` *(planned)* | Shuffles encrypted lists and proves nothing was changed | |
 | `booth.py` *(planned)* | Encrypts a ranking, signs it as `cast` or `spoil`, and checks incoming ballots | |
 | `tally.py` *(planned)* | Runs the STV rounds on encrypted ballots | |
 | `verifier.py` *(planned)* | Rechecks the whole election from the board. Never imports `tally.py`, and is written by the other team member | |
@@ -70,6 +70,7 @@ Outside the package:
 | Ciphertext | One big number, holding one encrypted value | No |
 | Randomness `r` | The random number used to encrypt. It can prove a vote, so it is thrown away | **Yes** |
 | `DecryptionShare` | One trustee's part of a decryption, with its proof | No |
+| `SwitchProof` | The proof for one switch of a shuffle | No |
 | Board entry | `seq`, `prev_hash`, `type`, `author`, `body`, `signature` | No |
 
 ## One election, in code
@@ -80,7 +81,7 @@ Outside the package:
 | 2. Make and split the key | Dealer | `deal` | `key_setup` |
 | 3. Vote | Booth, then desk | `booth.py` *(planned)* | `ballot_batch`, `spoiled_batch` |
 | 4. Close the poll | Authority | `Board.post` | `station_totals`, `eligibility_ruling` |
-| 5. Shuffle the ballots | Trustees | `mixnet.py` *(planned)* | `tally_shuffle` |
+| 5. Shuffle the ballots | Trustees | `shuffle` | `tally_shuffle` |
 | 6. Count each round | Trustees | `tally.py` *(planned)*, using `make_share` and `decrypt` | `tally_shuffle`, `tally_decryption`, `round_result` |
 | 7. Announce the winners | Authority | `Board.post` | `final_result` |
 | 8. Check everything | Anyone | `verifier.py` *(planned)* | |
@@ -123,8 +124,9 @@ print(decrypt(key, total, shares, "demo", "tally/1"))  # 2
 python -m pytest
 ```
 
-103 tests, in a few seconds, because they use small keys. They check that the parts work, and that
-cheating is caught: forged shares, two dishonest trustees, reused proofs, and edited board files.
+180 tests, in a few seconds, because they use small keys. They check that the parts work, and that
+cheating is caught: forged shares, two dishonest trustees, votes changed
+during a shuffle, reused proofs, and edited board files.
 
 Full-size keys are much slower: about 34 hours of one core for the 200-voter demo
 ([`crypto.md`](crypto.md), section 9).

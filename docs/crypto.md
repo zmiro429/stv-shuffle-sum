@@ -52,7 +52,11 @@ Shuffles a list of tuples; each tuple moves as one unit.
    - **True branch:** pick every `w` and set `a = w^N`.
    - `e` is the Fiat–Shamir hash and `e_t = e − e_f mod 2^256`. With `u = ρ^N`, answer
      `z = w · ρ^(e_t) mod N`.
-   - **Check:** `e_t + e_f = e mod 2^256`, and `z^N = a · u^(e_branch)` for every ratio.
+   - **Post** both challenges and every `z`, but not the commitments `a`, to save space.
+   - **Check:** recompute every `a = z^N · u^(−e_branch)`, hash them to get `e`, and check that the two
+     challenges add up to `e mod 2^256`.
+   - **Both challenges must be below `2^256`.** Otherwise a cheater could add multiples of `2^256`
+     until a challenge also equals an earlier guess mod `N`, and prove anything.
 4. All 5 trustees shuffle in turn. One honest trustee hides the order.
 
 A network for any list length (Waksman style) needs `Σ_{i=2..len} ⌈log₂ i⌉` switches: 8 for 5
@@ -126,15 +130,15 @@ For test election 09 (3 rounds), that adds up on one core to:
 So tests use a small `N`, and the full demo needs one process per CPU core and probably a faster
 big-integer library (such as `gmpy2`). Key setup takes about 20 seconds.
 
-**Board size.** One full-size mix entry with its proof is about 57 MB, so the whole demo's board would
-be about 1.7 GB. The mixnet should leave the commitments `a` out of its proofs: the verifier
-recomputes `a = z^N · u^(−e_branch)` and checks that the hash gives the same `e`. That is just as
-secure and about halves the size.
+**Board size.** Proofs take about 4.2 kB per switch for each ciphertext in a tuple. That is 28 MB for one
+trustee's mix across voters, and about 0.9 GB for the whole demo. Leaving the commitments out of the
+shuffle proofs saves about half.
 
 ## 10. How this was checked
 
 A throwaway script ran sections 2–5 and 8 with a 320-bit `N` and 128-bit challenges: threshold
 decryption with several sets of 3 trustees, both share-proof equations, both switch settings, and
 a full encrypted count of test election 03, which gave the expected tallies and winners. It used
-plain shuffles instead of the network and skipped the hashing and signatures, so those still need
-tests.
+plain shuffles instead of the network and skipped the hashing and signatures.
+
+Sections 2–6 are now implemented in `stv/`, with their own tests. Sections 7 and 8 are not.
