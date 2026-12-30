@@ -6,8 +6,8 @@ STV (single transferable vote) election built on the **Shuffle-Sum** protocol
 the design to be judged against the paper's threat model, mainly coercion resistance.
 
 Status as of 2026-12-30: the professor approved the design on 2026-12-22. Written in `stv/`: the
-crypto library, the bulletin board, Abe's mixnet, the booth and the desk (`docs/crypto.md`, sections
-2–7). Next are the tally and the verifier. The decisions below include his answers of 2026-11-30.
+crypto library, the bulletin board, Abe's mixnet, the booth, the desk and the encrypted tally
+(all of `docs/crypto.md`). Next are the verifier, the simulation and the UI. The decisions below include his answers of 2026-11-30.
 
 ## Source of truth
 
@@ -79,9 +79,8 @@ crypto library, the bulletin board, Abe's mixnet, the booth and the desk (`docs/
 - **Booth signature (our addition, in the design the professor approved):** the booth signs each
   printout after the voter chooses, as `cast` or `spoil`. The board accepts only `cast`. The
   `cast`/`spoil` label was added on 2026-12-22, after his approval.
-- **Speed:** a full-size demo needs roughly 34 hours of one core to prove (`docs/crypto.md`,
-  section 9). Test with a small `N`; run the demo with a fast big-integer library and one
-  process per core.
+- **Speed:** a full-size demo should take 3 to 5 hours on all cores (`docs/crypto.md`, section 9).
+  It has not been run yet. Test with a small `N`, and pass a process pool's map to `Tally`.
 - **Tally (professor, 2026-11-30):** the main Shuffle-Sum protocol only (Protocols 1a–1d and
   2–4), with each round's tallies published. Table-Sum (Section III-A, Protocol 12) and tally
   hiding (Section III-B) are optional, only if time remains.

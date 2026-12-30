@@ -8,7 +8,7 @@ import secrets
 from dataclasses import dataclass
 from fractions import Fraction
 
-from stv.fiat_shamir import big_to_hex, challenge
+from stv.fiat_shamir import big_to_hex, challenge, hex_to_big
 
 MASK_EXTRA_BITS = 512  # how much longer the proof's random r is than N^2
 
@@ -73,11 +73,11 @@ def decrypt(key, ciphertext, shares, election_id, step):
             valid[share.trustee] = share.value
     if len(valid) < key.threshold:
         raise ValueError(f"only {len(valid)} valid shares, but {key.threshold} are needed")
-    return _combine(key, valid)
+    return combine(key, valid)
 
 
-def _combine(key, values):
-    """Section 4, steps 2 and 3. values maps each trustee i to its checked share c_i."""
+def combine(key, values):
+    """Section 4, steps 2 and 3. values maps each trustee i to its share c_i, checked before."""
     n = key.public_key.modulus
     n2 = key.public_key.modulus_squared
 
@@ -91,6 +91,20 @@ def _combine(key, values):
         raise ValueError("the shares don't combine to a plaintext")
     scaled_plaintext = (combined - 1) // n
     return scaled_plaintext * pow(4 * key.delta**2, -1, n) % n
+
+
+def share_to_data(share):
+    """The JSON form of a share, for the bulletin board. The board entry already names the trustee."""
+    proof = {"a": big_to_hex(share.a), "b": big_to_hex(share.b), "z": big_to_hex(share.z)}
+    return {"share": big_to_hex(share.value), "proof": proof}
+
+
+def share_from_data(trustee, data):
+    """Read a share that the board has already checked against the schema."""
+    proof = data["proof"]
+    return DecryptionShare(
+        trustee, hex_to_big(data["share"]), *(hex_to_big(proof[name]) for name in ("a", "b", "z"))
+    )
 
 
 def _lagrange(delta, i, trustees):

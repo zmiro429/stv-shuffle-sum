@@ -42,8 +42,8 @@ def totals_body(check_ins=3):
 
 def decryption_body(trustee):
     proof = {"a": "1", "b": "1", "z": "1"}
-    share = {"target": "tally/1", "share": "1", "proof": proof}
-    return {"trustee": trustee, "step": "P1b", "round": 1, "input": 0, "shares": [share]}
+    share = {"share": "1", "proof": proof}
+    return {"trustee": trustee, "step": "P1b.5", "round": 1, "shares": [share]}
 
 
 def spoiled_body():

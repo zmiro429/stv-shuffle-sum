@@ -72,8 +72,8 @@ use them, and by the verifier.
 | `spoiled_batch` | station | `station`, `ballots`: each a challenged `ballot`, its `ranking`, the `randomness` for each ciphertext, the `booth` and its `booth_signature` | Close of poll |
 | `station_totals` | authority | per station: `check_ins` | Close of poll |
 | `eligibility_ruling` | authority | `excluded`: each a `voter` pseudonym and a `reason` | Before the tally |
-| `tally_shuffle` | trustee | `trustee`, `step` (`mix-voters`, or a paper protocol step such as `P4.1`), `round`, `input`, `ballots` (tables), `proof` | Tally |
-| `tally_decryption` | trustee | `trustee`, `step`, `round`, `input`, decryption `shares` with proofs | Tally |
+| `tally_shuffle` | trustee | `trustee`, `step`, `round`, `shuffled` (the lists after shuffling), `proof` | Tally |
+| `tally_decryption` | trustee | `trustee`, `step`, `round`, decryption `shares` with proofs, one per ciphertext in order | Tally |
 | `round_result` | authority | `round`, `scale`, `quota_scaled`, `tallies`, `elected`, `eliminated`, `transfers` | Tally |
 | `final_result` | authority | `elected`, `filled` | Tally |
 
@@ -116,9 +116,38 @@ Notes:
 - The board gives the voter a **receipt code** for every cast ballot: `election_id`, the
   ballot's fingerprint and the hash of the `ballot_batch` entry, signed with `board_sign_pk`.
   It is handed to the voter, not posted.
-- **Ballot tables** follow the paper's Tables I–IV. Each table has a `candidate` row and a
-  `preference` row, and optional `weight`, `weights` and `eliminated` rows. A cell in a row is
-  either a public integer (JSON number) or a ciphertext (hex string).
+
+### The steps of the count
+
+Everything the trustees post, in order. "List" means one shuffled list per ballot, holding that
+ballot's columns, except in the first step. The formulas are in [`crypto.md`](crypto.md), section 8.
+
+| `round` | `step` | Entry | What it holds |
+| --- | --- | --- | --- |
+| 0 | `mix-voters` | shuffle | One list of all accepted ballots, in board order. Each item is a ballot |
+| 0 | `P4.1` | shuffle | Columns `(candidate, rank)` |
+| 0 | `P4.2` | decryption | Every candidate. A ballot without exactly `1..m` is dropped |
+| r | `P2.2` | shuffle | Columns `(candidate, rank)`, with the candidates in ascending order |
+| r | `P2.3` | decryption | Every rank |
+| r | `P2.7` | shuffle | Columns `(candidate, weight)`, sorted by rank |
+| r | `P2.8` | decryption | Every candidate |
+| r | `P1b.5` | decryption | One total per continuing candidate, in ascending order |
+| r | | `round_result` | Posted by the authority |
+| r | `P3.3` | shuffle | Columns `(candidate, rank, tag)`, with the candidates in ascending order |
+| r | `P3.4` | decryption | Every rank |
+| r | `P4.1` | shuffle | Columns `(candidate, new rank)`, sorted by old rank |
+| r | `P4.2` | decryption | Every candidate |
+
+- **Input:** the first trustee of a shuffle step starts from values anyone can compute, encrypted with
+  `r = 1` where they are public. Each next trustee starts from the last valid shuffle of that step.
+- **Bad entries are ignored:** a shuffle or share that doesn't check out counts as if it were never
+  posted. A shuffle step needs valid shuffles by at least `threshold` trustees, so that at least one
+  is honest. A ciphertext needs `threshold` valid shares.
+- **Proof names:** the `step` in a proof's hash is `<step>/round-<round>/<i>`, where `i` is the
+  position of the list or ciphertext in the entry, from 0. The `type` is the entry's type.
+- **The last removal is skipped** when the count is over.
+- **A bad cast ballot stops the count** (wrong signature, copied, challenged, or a second one by the
+  same voter) unless the authority excluded that voter. So it never disappears silently.
 
 ## Proofs
 

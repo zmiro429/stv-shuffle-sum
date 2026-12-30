@@ -5,13 +5,14 @@ Shuffle-Sum protocol (Benaloh, Moran, Naish, Ramchen, Teague, 2009). Final proje
 Applied Cryptography Workshop.
 
 **Status:** the design is final and approved. The crypto library, bulletin board,
-mixnet, booth and desk are written, in Python; the tally and verifier are not.
+mixnet, booth, desk and encrypted tally are written, in Python; the verifier, simulation and UI are
+not.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, mixnet, signatures, bulletin board, booth, desk |
+| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, mixnet, signatures, bulletin board, booth, desk, encrypted tally |
 | [`tests/`](tests/) | Tests for `stv/` |
 | [`docs/architecture.md`](docs/architecture.md) | Final architecture, high level: components, one vote, the count |
 | [`docs/software.md`](docs/software.md) | How the code is built: each file, how they connect, what is missing |
@@ -38,7 +39,7 @@ pip install -e ".[dev]"
 python -m pytest
 ```
 
-The tests use small keys, so they take a few seconds. Small keys are not secure.
+The tests use small keys, so they take about a minute. Small keys are not secure.
 
 ## Regenerating the test elections
 

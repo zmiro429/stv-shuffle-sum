@@ -2,6 +2,7 @@
 
 import random
 import secrets
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from itertools import permutations
 from math import ceil, log2
@@ -10,7 +11,7 @@ import pytest
 
 from stv.board import Board
 from stv.dealer import deal
-from stv.fiat_shamir import CHALLENGE_BITS, hex_to_big
+from stv.fiat_shamir import CHALLENGE_BITS, big_to_hex, hex_to_big
 from stv import mixnet
 from stv.mixnet import (
     PASS,
@@ -129,6 +130,14 @@ def test_five_trustees_shuffle_in_turn(pk, items, open_items):
         assert verify_shuffle(pk, current, out, proofs, "test", "mix-voters", trustee)
         current = out
     assert sorted(open_items(current)) == VOTES
+
+
+def test_a_process_pool_gives_a_valid_shuffle(pk, items, open_items):
+    with ProcessPoolExecutor(2) as pool:
+        out, proofs = shuffle(pk, items, **CONTEXT, map_function=pool.map)
+        assert verify_shuffle(pk, items, out, proofs, **CONTEXT, map_function=pool.map)
+        assert not verify_shuffle(pk, items, out[::-1], proofs, **CONTEXT, map_function=pool.map)
+    assert sorted(open_items(out)) == VOTES
 
 
 def test_the_order_really_changes(pk, open_items):
@@ -313,9 +322,9 @@ def test_a_shuffle_survives_the_bulletin_board(pk, items, shuffled):
     out, proofs = shuffled
     board = Board(AUTHORITY_PK)
     board.post("election_setup", "authority", setup_body(), KEYS["authority"])
-    table = {"candidate": ["1"], "preference": [1]}
     body = {
-        "trustee": 1, "step": "mix-voters", "round": 0, "input": 0, "ballots": [table],
+        "trustee": 1, "step": "mix-voters", "round": 0,
+        "shuffled": [[[big_to_hex(c) for c in item] for item in out]],
         "proof": {"scheme": "abe-permutation-network", "shuffles": [proofs_to_data(proofs)]},
     }
     posted = board.post("tally_shuffle", "trustee-1", body, KEYS["trustee-1"])
