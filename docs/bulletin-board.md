@@ -97,7 +97,9 @@ Notes:
   outside the booth, and stops a voter from casting a ballot they already challenged.
 - **Benaloh challenge.** Before casting, the voter may challenge the printed ballot. The booth
   then prints its ranking and randomness for the voter and sends it to the station, which posts
-  all challenged ballots in one `spoiled_batch` after the poll closes, with no identity.
+  all challenged ballots in one `spoiled_batch` after the poll closes, with no identity. They are
+  sorted by fingerprint, so their order doesn't show who made them. A challenged ranking still
+  becomes public, so a voter who wants to keep theirs private should challenge with another one.
   Anyone can re-encrypt the ranking with the randomness and compare. A spoiled ballot can never
   be cast.
 - **Casting at the desk.** There is no booth token. The voter casts in front of the check-in

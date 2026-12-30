@@ -70,4 +70,7 @@ flowchart LR
 - 3 colluding trustees could decrypt a named voter's ballot. They still can't fake the result.
 - The dealer briefly holds the whole key. Distributed key generation is a stretch goal.
 - Ties always go against the smallest candidate index.
-- Chain voting is stopped only by procedure: the committee sees each voter cast one ballot.
+- Chain voting is stopped only by procedure: the committee sees each voter cast one ballot, and the
+  desk lists anyone who checked in but didn't cast.
+- A challenged ranking becomes public, and the station sees it first. Voters should challenge with a
+  ranking that isn't their real one.

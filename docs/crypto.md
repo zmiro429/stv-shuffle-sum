@@ -141,4 +141,4 @@ decryption with several sets of 3 trustees, both share-proof equations, both swi
 a full encrypted count of test election 03, which gave the expected tallies and winners. It used
 plain shuffles instead of the network and skipped the hashing and signatures.
 
-Sections 2–6 are now implemented in `stv/`, with their own tests. Sections 7 and 8 are not.
+Sections 2–7 are now implemented in `stv/`, with their own tests. Section 8 is not.

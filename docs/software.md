@@ -4,7 +4,7 @@ This explains the code: what each file does, how the files fit together, and wha
 For the election itself, read [`architecture.md`](architecture.md). For the math, read
 [`crypto.md`](crypto.md).
 
-Status on 2026-12-30: the crypto library, the bulletin board and the mixnet work. Everything marked *planned* is
+Status on 2026-12-30: the crypto library, the bulletin board, the mixnet, the booth and the desk work. Everything marked *planned* is
 designed but not written.
 
 ## The idea in four sentences
@@ -21,12 +21,12 @@ Each file uses only files below it.
 ```mermaid
 flowchart TD
   UI[UI<br/><i>planned</i>] --> SIM
-  SIM[simulation.py<br/><i>planned</i>] --> BOOTH & TALLY & VER & DEAL
-  BOOTH[booth.py<br/><i>planned</i>]
+  SIM[simulation.py<br/><i>planned</i>] --> DESK & TALLY & VER & DEAL
+  DESK[desk.py] --> BOOTH[booth.py]
   TALLY[tally.py<br/><i>planned</i>] --> MIX
-  VER[verifier.py<br/><i>planned</i>] --> MIX
+  VER[verifier.py<br/><i>planned</i>] --> MIX & BOOTH
   MIX[mixnet.py]
-  BOOTH & TALLY & VER --> BOARD[board.py]
+  BOOTH & DESK & TALLY & VER --> BOARD[board.py]
   TALLY & VER --> THR[threshold.py]
   BOOTH & MIX --> PAI[paillier.py]
   MIX --> FS[fiat_shamir.py]
@@ -46,7 +46,8 @@ flowchart TD
 | [`mixnet.py`](../stv/mixnet.py) | Shuffles encrypted items and proves nothing was changed | `shuffle`, `verify_shuffle`, `route` |
 | [`signing.py`](../stv/signing.py) | Signs data and checks signatures | `sign`, `signature_is_valid` |
 | [`board.py`](../stv/board.py) | The public, append-only list of signed entries | `Board.post`, `Board.append`, `make_receipt` |
-| `booth.py` *(planned)* | Encrypts a ranking, signs it as `cast` or `spoil`, and checks incoming ballots | |
+| [`booth.py`](../stv/booth.py) | Encrypts a ranking and signs it as `cast` or `spoil`. Also the checks anyone can run on a ballot. Never knows the voter | `Booth.print_ballot`, `Booth.cast`, `Booth.spoil`, `check_cast_ballot`, `check_spoiled_ballot` |
+| [`desk.py`](../stv/desk.py) | Checks voters in, accepts their ballots and posts them. Never sees the ranking of a cast ballot | `Desk.check_in`, `Desk.cast`, `Desk.post_batch`, `Desk.close` |
 | `tally.py` *(planned)* | Runs the STV rounds on encrypted ballots | |
 | `verifier.py` *(planned)* | Rechecks the whole election from the board. Never imports `tally.py`, and is written by the other team member | |
 | `simulation.py` *(planned)* | Plays every party in turn, with made-up voters | |
@@ -79,7 +80,7 @@ Outside the package:
 | --- | --- | --- | --- |
 | 1. Announce the election | Authority | `Board.post` | `election_setup` |
 | 2. Make and split the key | Dealer | `deal` | `key_setup` |
-| 3. Vote | Booth, then desk | `booth.py` *(planned)* | `ballot_batch`, `spoiled_batch` |
+| 3. Vote | Booth, then desk | `Booth`, then `Desk` | `ballot_batch`, `spoiled_batch` |
 | 4. Close the poll | Authority | `Board.post` | `station_totals`, `eligibility_ruling` |
 | 5. Shuffle the ballots | Trustees | `shuffle` | `tally_shuffle` |
 | 6. Count each round | Trustees | `tally.py` *(planned)*, using `make_share` and `decrypt` | `tally_shuffle`, `tally_decryption`, `round_result` |
@@ -124,9 +125,10 @@ print(decrypt(key, total, shares, "demo", "tally/1"))  # 2
 python -m pytest
 ```
 
-180 tests, in a few seconds, because they use small keys. They check that the parts work, and that
+225 tests, in a few seconds, because they use small keys. They check that the parts work, and that
 cheating is caught: forged shares, two dishonest trustees, votes changed
-during a shuffle, reused proofs, and edited board files.
+during a shuffle, booths that encrypt the wrong ranking, voters who cast a challenged or home-made
+ballot, reused proofs, and edited board files.
 
 Full-size keys are much slower: about 34 hours of one core for the 200-voter demo
 ([`crypto.md`](crypto.md), section 9).
