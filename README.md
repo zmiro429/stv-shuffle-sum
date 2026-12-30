@@ -14,6 +14,7 @@ are written, in Python; the mixnet, booth, tally and verifier are not.
 | [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, signatures, bulletin board |
 | [`tests/`](tests/) | Tests for `stv/` |
 | [`docs/architecture.md`](docs/architecture.md) | Final architecture, high level: components, one vote, the count |
+| [`docs/software.md`](docs/software.md) | How the code is built: each file, how they connect, what is missing |
 | [`docs/crypto.md`](docs/crypto.md) | Final architecture, low level: every formula and protocol step |
 | [`docs/stv-rules.md`](docs/stv-rules.md) | Exact STV counting rules, with 4 choices the professor accepted |
 | [`docs/bulletin-board.md`](docs/bulletin-board.md) | Bulletin board entry formats, encodings and proofs |
@@ -25,7 +26,8 @@ are written, in Python; the mixnet, booth, tally and verifier are not.
 ## Design
 
 Start with [`docs/architecture.md`](docs/architecture.md), then
-[`docs/crypto.md`](docs/crypto.md).
+[`docs/software.md`](docs/software.md) for the code and [`docs/crypto.md`](docs/crypto.md) for the
+math.
 
 ## Running the tests
 
