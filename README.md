@@ -4,14 +4,14 @@ Verifiable, coercion-resistant STV (single transferable vote) voting, built on t
 Shuffle-Sum protocol (Benaloh, Moran, Naish, Ramchen, Teague, 2009). Final project for the
 Applied Cryptography Workshop.
 
-**Status:** the design is final and approved. The crypto library, the bulletin board
-and the mixnet are written, in Python; the booth, tally and verifier are not.
+**Status:** the design is final and approved. The crypto library, bulletin board,
+mixnet, booth and desk are written, in Python; the tally and verifier are not.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, mixnet, signatures, bulletin board |
+| [`stv/`](stv/) | The implementation: Paillier, Fiat–Shamir, dealer key setup, threshold decryption, mixnet, signatures, bulletin board, booth, desk |
 | [`tests/`](tests/) | Tests for `stv/` |
 | [`docs/architecture.md`](docs/architecture.md) | Final architecture, high level: components, one vote, the count |
 | [`docs/software.md`](docs/software.md) | How the code is built: each file, how they connect, what is missing |

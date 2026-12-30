@@ -6,8 +6,8 @@ STV (single transferable vote) election built on the **Shuffle-Sum** protocol
 the design to be judged against the paper's threat model, mainly coercion resistance.
 
 Status as of 2026-12-30: the professor approved the design on 2026-12-22. Written in `stv/`: the
-crypto library, the bulletin board and Abe's mixnet (`docs/crypto.md`, sections 2–6). Next are the
-booth, the tally and the verifier. The decisions below include his answers of 2026-11-30.
+crypto library, the bulletin board, Abe's mixnet, the booth and the desk (`docs/crypto.md`, sections
+2–7). Next are the tally and the verifier. The decisions below include his answers of 2026-11-30.
 
 ## Source of truth
 
