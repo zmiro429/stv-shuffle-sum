@@ -19,6 +19,14 @@ def big_to_hex(value):
     return format(value, "x")
 
 
+def hex_to_big(text):
+    """Undo big_to_hex. Refuses any other spelling of the same number, such as "0a" or "A"."""
+    value = int(text, 16)
+    if text != format(value, "x") or value < 0:
+        raise ValueError("big integers are written in lowercase hex without leading zeros")
+    return value
+
+
 def canonical_json(value):
     """The one RFC 8785 byte string for this JSON value, so equal data always hashes equally.
 

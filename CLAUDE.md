@@ -5,10 +5,9 @@ STV (single transferable vote) election built on the **Shuffle-Sum** protocol
 (https://talmoran.net/papers/BMNRT09-shuffle-sum.pdf). Moran co-wrote Shuffle-Sum, so expect
 the design to be judged against the paper's threat model, mainly coercion resistance.
 
-Status as of 2026-12-22: the professor approved the design. The crypto library is written in
-`stv/`: `paillier.py`, `fiat_shamir.py`, `dealer.py` and `threshold.py` (`docs/crypto.md`,
-sections 2–4 and 6), and so is the bulletin board: `signing.py` and `board.py`. Next are
-Abe's mixnet and the booth. The decisions below include his answers of 2026-11-30.
+Status as of 2026-12-30: the professor approved the design on 2026-12-22. Written in `stv/`: the
+crypto library, the bulletin board and Abe's mixnet (`docs/crypto.md`, sections 2–6). Next are the
+booth, the tally and the verifier. The decisions below include his answers of 2026-11-30.
 
 ## Source of truth
 
