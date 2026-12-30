@@ -14,6 +14,8 @@ Abe's mixnet and the booth. The decisions below include his answers of 2026-11-3
 
 - **Final architecture:** [`docs/architecture.md`](docs/architecture.md) (high level) and
   [`docs/crypto.md`](docs/crypto.md) (exact formulas and protocol steps). Implement from these.
+- **Code map:** [`docs/software.md`](docs/software.md) says what each file does and how they
+  connect. Update it whenever a module in `stv/` is added or changes its job.
 - **Design doc (shared with the teammate):** "STV Voting System Architecture",
   https://claude.ai/artifact/5oorUCjoxNLjzsZ36HnZwY (Claude Docs project id
   `26eda466-d476-4464-baf1-5a60e55ecf83`).
